@@ -1,4 +1,4 @@
-import { db, $, esc, upload, removeFiles, signedUrls } from './shared.js';
+import { db, $, esc, upload, removeFiles, signedUrls, icon } from './shared.js';
 import { recipeTable } from './logic.js';
 
 const CATEGORIES = { main: 'Main', dessert: 'Dessert', drinks: 'Drinks', appetizer: 'Appetizer' };
@@ -14,7 +14,7 @@ let draft = null; // recipe open in the editor
 let currentCat = 'main';
 
 const partName = (c, r) => c.name || r.name;
-const thumb = (r) => (urls[r.photo_path] ? `<img src="${esc(urls[r.photo_path])}" alt="">` : '<div class="nothumb">🍽</div>');
+const thumb = (r) => (urls[r.photo_path] ? `<img src="${esc(urls[r.photo_path])}" alt="">` : `<div class="nothumb">${icon.plate}</div>`);
 
 // view: 'recipes' (home or a category) or 'recipe' (one dish); arg: category key or recipe id
 export async function showRecipes(view, arg) {
@@ -34,15 +34,17 @@ export async function showRecipes(view, arg) {
 
 function renderHome() {
   main.innerHTML = `<div class="tiles">${Object.entries(CATEGORIES).map(([k, label]) => {
-    const n = recipes.filter((r) => r.category === k).length;
-    return `<a class="tile" href="#/recipes/${k}"><b>${label}</b><span>${n} recipe${n === 1 ? '' : 's'}</span></a>`;
+    const list = recipes.filter((r) => r.category === k);
+    const photo = urls[list.find((r) => urls[r.photo_path])?.photo_path];
+    return `<a class="tile${photo ? ' has-photo' : ''}" href="#/recipes/${k}">${photo ? `<img src="${esc(photo)}" alt="">` : ''}
+      <b>${label}</b><span>${list.length} recipe${list.length === 1 ? '' : 's'}</span></a>`;
   }).join('')}</div>`;
 }
 
 function renderList(cat) {
   const list = recipes.filter((r) => r.category === cat);
   main.innerHTML = `
-    <a class="back" href="#/recipes">← All recipes</a>
+    <a class="back" href="#/recipes">${icon.back}All recipes</a>
     <h2 class="page-title">${CATEGORIES[cat]}</h2>
     ${list.map((r) => `<a class="card" href="#/recipe/${r.id}">${thumb(r)}
       <div class="info"><b>${esc(r.name)}</b><span>${r.components.length > 1 ? r.components.map((c) => esc(c.name)).join(' · ') : ''}</span></div>
@@ -62,7 +64,7 @@ function renderDetail(r) {
   const many = r.components.length > 1; // a simple dish is a trunk without branches
   const chain = (c) => `<small>${c.steps.map((s) => esc(s.action)).filter(Boolean).join(' → ')}</small>`;
   main.innerHTML = `
-    <a class="back" href="#/recipes/${r.category}">← ${CATEGORIES[r.category]}</a>
+    <a class="back" href="#/recipes/${r.category}">${icon.back}${CATEGORIES[r.category]}</a>
     <article class="recipe">
       ${urls[r.photo_path] ? `<img class="hero" src="${esc(urls[r.photo_path])}" alt="${esc(r.name)}">` : ''}
       <h2 class="page-title">${esc(r.name)}</h2>
@@ -103,19 +105,19 @@ function renderParts() {
   partsBox.innerHTML = draft.components.map((c, ci) => `
     <fieldset class="part">
       <div class="part-head">
-        <input data-c="${ci}" data-f="name" value="${esc(c.name)}" placeholder="${many ? 'Part name, e.g. Chicken, Chili sauce' : 'Part name (optional for a simple dish)'}">
-        ${many ? `<button type="button" data-del-part="${ci}" aria-label="Remove this part">✕</button>` : ''}
+        <input data-c="${ci}" data-f="name" value="${esc(c.name)}" placeholder="${many ? 'Part name, e.g. Chili sauce' : 'Part name (optional)'}" aria-label="Part name">
+        ${many ? `<button type="button" data-del-part="${ci}" class="icon-btn" aria-label="Remove this part">${icon.close}</button>` : ''}
       </div>
       ${c.steps.map((s, si) => `
         <div class="step">
           <span class="num">${si + 1}</span>
           <div>
-            <input data-c="${ci}" data-s="${si}" data-f="action" value="${esc(s.action)}" placeholder="What you do: melt, mix, fry, bake 180°C 30 min">
-            <textarea data-c="${ci}" data-s="${si}" data-f="ingredients" rows="2" placeholder="Ingredients added in this step, one per line (amount optional)">${esc(s.ingredients.join('\n'))}</textarea>
+            <input data-c="${ci}" data-s="${si}" data-f="action" value="${esc(s.action)}" placeholder="Action: melt, mix, bake 30 min" aria-label="Step ${si + 1} action">
+            <textarea data-c="${ci}" data-s="${si}" data-f="ingredients" rows="3" placeholder="Ingredients, one per line" aria-label="Step ${si + 1} ingredients">${esc(s.ingredients.join('\n'))}</textarea>
           </div>
-          <button type="button" data-del-step="${ci}/${si}" aria-label="Remove step ${si + 1}">✕</button>
+          <button type="button" data-del-step="${ci}/${si}" class="icon-btn" aria-label="Remove step ${si + 1}">${icon.close}</button>
         </div>`).join('')}
-      <button type="button" data-add-step="${ci}">+ Step</button>
+      <button type="button" class="add-step" data-add-step="${ci}">${icon.plus}Step</button>
     </fieldset>`).join('');
 }
 
@@ -127,7 +129,7 @@ partsBox.oninput = (e) => {
 };
 
 partsBox.onclick = (e) => {
-  const d = e.target.dataset;
+  const d = e.target.closest('button')?.dataset ?? {}; // the tap may land on the icon inside
   if (d.addStep !== undefined) draft.components[d.addStep].steps.push({ action: '', ingredients: [] });
   else if (d.delStep) {
     const [ci, si] = d.delStep.split('/');

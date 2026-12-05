@@ -1,4 +1,4 @@
-import { configured, db, session, $, esc, fmt, upload, removeFiles, signedUrls } from './shared.js';
+import { configured, db, session, $, esc, fmt, upload, removeFiles, signedUrls, icon } from './shared.js';
 import { today, daysBetween, statusOf, transitDays, stats } from './logic.js';
 import { showRecipes, newRecipe } from './recipes.js';
 
@@ -106,7 +106,7 @@ function render() {
     return `<section><h2>${label} <small>${list.length}</small></h2>${list.map((c) => {
       const thumb = urls[c.front_path];
       return `<button class="card ${key}" data-id="${c.id}">
-        ${thumb ? `<img src="${esc(thumb)}" alt="">` : '<div class="nothumb">✉</div>'}
+        ${thumb ? `<img src="${esc(thumb)}" alt="">` : `<div class="nothumb">${icon.mail}</div>`}
         <div class="info">
           <b>${esc(nameOf(c.recipient_id))}</b>
           <span>${c.sent_on ? `Sent ${fmt(c.sent_on)}` : ''}${c.received_on ? ` → ${fmt(c.received_on)}` : ''}</span>

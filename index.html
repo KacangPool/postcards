@@ -20,7 +20,7 @@
     <button id="signout" hidden>Sign out</button>
   </header>
   <main id="main"><p class="msg">Loading…</p></main>
-  <button id="add" class="fab" hidden aria-label="Add">+</button>
+  <button id="add" class="fab" hidden aria-label="Add"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
   <dialog id="recipe-dialog">
     <form id="recipe-form">
@@ -34,10 +34,10 @@
           <option value="appetizer">Appetizer</option>
         </select>
       </label>
-      <label class="photo">Photo of the dish<img id="recipe-photo" alt="" hidden><input type="file" accept="image/*" name="photo"></label>
-      <p class="hint">Each step: what you do, plus the ingredients you add in that step. Steps without ingredients at the start (like "Preheat oven") show above the table. A dish with several parts (chicken, rice, sauces) gets one part each.</p>
+      <label class="photo">Photo of the dish<img id="recipe-photo" alt="" hidden><input type="file" accept="image/*" name="photo"><span class="pick"></span></label>
+      <p class="hint">Each step is an action plus the ingredients it adds. Steps with no ingredients at the start, like "Preheat oven", go above the table. Dishes with several parts (chicken, rice, sauces) get one part each.</p>
       <div id="parts"></div>
-      <button type="button" id="add-part">+ Part (sauce, side, soup…)</button>
+      <button type="button" id="add-part">Add a part: sauce, side, soup…</button>
       <label>Notes <textarea name="notes" rows="3" placeholder="Tips, where the recipe is from, what to change next time"></textarea></label>
       <div class="actions">
         <button type="button" id="recipe-delete" class="danger">Delete</button>
@@ -61,9 +61,9 @@
       </div>
       <label>Note <textarea name="note" rows="3" placeholder="What you wrote, in short"></textarea></label>
       <div class="photos">
-        <label class="photo">Front<img data-for="front" alt="" hidden><input type="file" accept="image/*" name="front"></label>
-        <label class="photo">Written side<img data-for="back" alt="" hidden><input type="file" accept="image/*" name="back"></label>
-        <label class="photo">Arrived photo<img data-for="received" alt="" hidden><input type="file" accept="image/*" name="received"></label>
+        <label class="photo">Front<img data-for="front" alt="" hidden><input type="file" accept="image/*" name="front"><span class="pick"></span></label>
+        <label class="photo">Written side<img data-for="back" alt="" hidden><input type="file" accept="image/*" name="back"><span class="pick"></span></label>
+        <label class="photo">Arrived photo<img data-for="received" alt="" hidden><input type="file" accept="image/*" name="received"><span class="pick"></span></label>
       </div>
       <div class="actions">
         <button type="button" id="delete" class="danger">Delete</button>

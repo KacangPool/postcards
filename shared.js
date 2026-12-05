@@ -37,3 +37,14 @@ export async function signedUrls(paths) {
   if (error) throw error;
   return Object.fromEntries(data.filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
 }
+
+// Line icons (24px grid, 1.75 stroke) used instead of emoji so they render the same on every phone.
+const svg = (d) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+export const icon = {
+  mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>'),
+  plate: svg('<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="3"/><path d="M2.5 4v16M21.5 4c-1.3.8-1.8 2.6-1.8 4.5s.7 2.2 1.8 2.2V20"/>'),
+  close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+  back: svg('<path d="M15 5l-7 7 7 7"/>'),
+  camera: svg('<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+};
