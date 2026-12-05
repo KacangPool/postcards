@@ -192,6 +192,12 @@ The back of a postcard or a notebook page: paper with grain, cursive title, type
 ### Seal
 The fixed add button: a 66px irregular wax disc in seal red with an inner ring and a plus. Tilts on hover, presses on active. One per screen, bottom right.
 
+### Sound switch
+A 44px brass disc with a speaker glyph, bottom left, opposite the seal. Waves when on, a cross when off (`aria-pressed`).
+
+### Sound
+All sounds are synthesized in `sound.js` (Web Audio: filtered noise and short sine tones), no audio files. Each place has its own voice: paper swoosh for page turns, metal clicks for the lock, a low thump for the cover and seal, boiling bubbles for Main, oil crackle for Appetizers, whisk strokes for Desserts, pouring and ice for Drinks, a pop for ingredients, pen scratch for saving, a tear for deleting, and a soft paper tap for any other button. Sounds stay short and quiet (master gain 0.55); landing sounds are capped so a full page never becomes a clatter.
+
 ### Motion
 Paper settles with a slight overshoot (`cubic-bezier(.3, 1.5, .5, 1)` on hovers and ingredients); turns use `cubic-bezier(.5, .05, .25, 1)` (cover 950ms, page turn 750ms, opening spread 1100ms); default entrances are 600ms `cubic-bezier(.2, .7, .2, 1)` with entries staggered 70ms. Idle loops are slow and small: stamp sway 7s, doodle drift 8 to 10s, steam 3.2 to 4.4s, burner glow 3.4s. Arrows draw themselves once. Under `prefers-reduced-motion: reduce` every CSS animation and transition is removed and the JS `play`/`wait` helpers resolve instantly, so every scene appears complete and still.
 

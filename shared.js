@@ -1,6 +1,7 @@
 // Supabase connection and helpers used by both the postcards (app.js) and recipes (recipes.js) sections.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { sfx } from './sound.js';
 
 export const configured = SUPABASE_URL.startsWith('https://');
 export const db = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -62,6 +63,7 @@ export function play(el, keyframes, opts = {}) {
 // blank paper) swings from `from` to `to` degrees, negative = towards the left. The real page hides
 // while its copy turns, unless `keep` (the cover opening over a page that stays put).
 export async function turnLeaf(page, { from, to, front, back, keep = false, duration = 800 }) {
+  if (page) sfx.page();
   if (calm.matches || !page) return;
   const book = page.offsetParent;
   const leaf = document.createElement('div');

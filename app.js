@@ -1,7 +1,8 @@
-import { configured, db, session, $, esc, fmt, upload, removeFiles, signedUrls, icon, play, wait, turnLeaf } from './shared.js';
+import { configured, db, session, $, esc, fmt, upload, removeFiles, signedUrls, icon, play, wait, turnLeaf, calm } from './shared.js';
 import { today, daysBetween, statusOf, transitDays, stats, pick, piles } from './logic.js';
 import { recipeScene, newRecipe } from './recipes.js';
 import * as art from './art.js';
+import { sfx, sound } from './sound.js';
 
 const main = $('#main');
 const dialog = $('#edit');
@@ -118,10 +119,12 @@ function showLogin() {
     const { data, error } = await db.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
     btn.disabled = false;
     if (error) {
+      sfx.locked();
       $('#login-error').textContent = `That doesn't open it. Check the name and code. (${error.message})`;
       return play(btn, [{ transform: 'none' }, { transform: 'translateX(-6px) rotate(-6deg)' }, { transform: 'translateX(6px) rotate(6deg)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 450 });
     }
     session.user = data.user;
+    sfx.unlock();
     login.classList.add('unlocked');
     await wait(500);
     await play($('.closed-book .cover'), [{ transform: 'rotateY(0)' }, { transform: 'rotateY(-165deg)' }], { duration: 950, easing: 'cubic-bezier(.5,.05,.25,1)', fill: 'forwards' });
@@ -180,6 +183,7 @@ function openCover() {
   cover.className = 'cover';
   cover.innerHTML = coverArt();
   turnLeaf($('.page.right'), { from: 0, to: -180, front: cover, back: $('.page.left'), keep: true, duration: 1100 });
+  setTimeout(sfx.thud, 1000);
 }
 
 async function closeDiary() {
@@ -187,6 +191,7 @@ async function closeDiary() {
   cover.className = 'cover';
   cover.innerHTML = coverArt();
   await turnLeaf($('.page.right'), { from: -180, to: 0, front: cover, back: $('.page.left'), keep: true, duration: 900 });
+  sfx.thud();
   await db.auth.signOut();
   session.user = null;
   history.replaceState(null, '', '#/');
@@ -384,6 +389,8 @@ function mountJournal() {
   main.querySelectorAll('.pile, .snap-stack').forEach((pl, i) => [...pl.children].forEach((c, k) => play(c, [
     { opacity: 0, transform: 'translate(-26px, -46px) rotate(-18deg) scale(1.08)' }, { opacity: 1, transform: 'none' },
   ], { duration: 420, delay: 250 + Math.min(i, 8) * 140 + k * 160, fill: 'backwards', easing: 'cubic-bezier(.3,1.3,.5,1)' })));
+  // a soft paper drop for the first few piles landing (more would just be noise)
+  if (!calm.matches) for (let i = 0; i < Math.min(main.querySelectorAll('.pile, .snap-stack').length, 4); i++) setTimeout(sfx.card, 500 + i * 140);
   main.querySelectorAll('.itab').forEach((t, i) => play(t, [{ transform: 'translateX(-26px)' }, { transform: 'none' }], { duration: 450, delay: 200 + i * 70, fill: 'backwards' }));
 }
 
@@ -461,6 +468,7 @@ form.onsubmit = async (e) => {
       ? await db.from('postcards').update(row).eq('id', editing.id)
       : await db.from('postcards').insert(row);
     if (error) throw error;
+    sfx.scribble();
     await removeFiles(replaced);
     dialog.close();
     route();
@@ -477,6 +485,7 @@ $('#cancel').onclick = () => dialog.close();
 
 $('#delete').onclick = async () => {
   if (!confirm('Tear this postcard out of the diary? Its photos go too. This can\'t be undone.')) return;
+  sfx.tear();
   const { error } = await db.from('postcards').delete().eq('id', editing.id);
   if (error) return alert(error.message);
   await removeFiles(PHOTOS.map((k) => editing[`${k}_path`]).filter(Boolean));
@@ -484,6 +493,14 @@ $('#delete').onclick = async () => {
   route();
 };
 
-$('#add').onclick = () => (location.hash.startsWith('#/recipes') ? newRecipe() : openForm(null));
+const soundBtn = $('#sound');
+soundBtn.setAttribute('aria-pressed', sound.on);
+soundBtn.onclick = () => {
+  sound.on = !sound.on;
+  soundBtn.setAttribute('aria-pressed', sound.on);
+  sfx.tap();
+};
+
+$('#add').onclick = () => (sfx.stamp(), location.hash.startsWith('#/recipes') ? newRecipe() : openForm(null));
 
 start().catch((err) => fail(err.message));

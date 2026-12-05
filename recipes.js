@@ -1,6 +1,7 @@
 import { db, $, esc, upload, removeFiles, signedUrls, icon, play, calm } from './shared.js';
 import { recipeTable, ingredientKind, pick } from './logic.js';
 import * as art from './art.js';
+import { sfx } from './sound.js';
 
 // Main dishes and appetizers cook on the stove (left page); desserts and drinks sit on the table (right page).
 // Each one leads to its own kitchen table; origin is where that table zooms out of.
@@ -47,6 +48,8 @@ export async function recipeScene(view, arg) {
 // ---------- the stove: four hot plates, one per category ----------
 
 // Pots, tray and cups are set down on the plates one by one, as if someone is laying out the kitchen.
+// what each place on the stove and table sounds like when you go to it
+const VOICE = { main: () => sfx.boil(), appetizer: () => sfx.sizzle(), dessert: () => sfx.whisk(), drinks: () => sfx.pour() };
 const SET_DOWN = { main: [-90, -70, -16], dessert: [90, -80, 12], drinks: [-95, 70, 10], appetizer: [95, 75, -14] };
 
 const tag = (k) => `<span class="tag">${CATEGORIES[k].plural}<small>${count(recipes.filter((r) => r.category === k).length)}</small></span>`;
@@ -83,6 +86,7 @@ function stoveScene() {
       </div>
     </section>`,
     mount(from) {
+      main.querySelectorAll('.burner, .station').forEach((a) => a.addEventListener('click', () => VOICE[a.classList[1]]()));
       if (from?.to === 'kitchen') return play(main.firstElementChild, [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none' }], { duration: 500 });
       main.querySelectorAll('.burner').forEach((b, i) => {
         const [x, y, r] = SET_DOWN[b.classList[1]];
@@ -94,6 +98,7 @@ function stoveScene() {
           { transform: 'scale(.97)', offset: 0.9 },
           { opacity: 1, transform: 'none', filter: 'drop-shadow(0 3px 2px #00000033)' },
         ], { duration: 760, delay, fill: 'backwards', easing: 'cubic-bezier(.35,.6,.3,1)' });
+        if (!calm.matches) setTimeout(() => sfx.clink(i ? 1.25 : 0.85), delay + 600);
         play(b.querySelector('.tag'), [{ opacity: 0, transform: 'translateY(8px) rotate(-6deg)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: delay + 650, fill: 'backwards' });
       });
       main.querySelectorAll('.station').forEach((st, s) => {
@@ -212,10 +217,12 @@ function mountRecipe(r) {
   };
   main.querySelectorAll('.ing').forEach((b) => (b.onclick = () => {
     const on = b.getAttribute('aria-pressed') === 'true';
+    sfx.pop();
     light(on ? null : b.dataset.i);
     if (!on) main.querySelector(`td.lit`)?.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
   }));
   main.querySelectorAll('td.ing').forEach((td) => (td.onclick = () => {
+    sfx.pop();
     light(td.dataset.i);
     play(main.querySelector(`.ing[data-i="${td.dataset.i}"]`), [{ transform: 'none' }, { transform: 'translateY(-8px) rotate(-6deg)' }, { transform: 'none' }], { duration: 400 });
   }));
@@ -317,6 +324,7 @@ form.onsubmit = async (e) => {
       ? await db.from('recipes').update(row).eq('id', draft.id).select().single()
       : await db.from('recipes').insert(row).select().single();
     if (error) throw error;
+    sfx.scribble();
     if (added && draft.photo_path) await removeFiles([draft.photo_path]);
     dialog.close();
     const target = `#/recipe/${data.id}`;
@@ -335,6 +343,7 @@ $('#recipe-cancel').onclick = () => dialog.close();
 
 $('#recipe-delete').onclick = async () => {
   if (!confirm(`Tear "${draft.name}" out of the recipe book? Its photo goes too. This can't be undone.`)) return;
+  sfx.tear();
   const { error } = await db.from('recipes').delete().eq('id', draft.id);
   if (error) return alert(error.message);
   if (draft.photo_path) await removeFiles([draft.photo_path]);
