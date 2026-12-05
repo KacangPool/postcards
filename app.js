@@ -220,6 +220,23 @@ function datesLine(c) {
   return c.written_on ? `written ${fmt(c.written_on)}` : '';
 }
 
+// How a photo is stuck in: a paper clip, one of five washi tapes, or four photo corners.
+function fixing(id, v) {
+  if (v === 1) return `<span class="clip-on">${art.clip}</span>`;
+  const t = pick(`${id}t`, 6);
+  return t === 5 ? '<span class="corners"></span>' : `<span class="tape t${t}"></span>`;
+}
+
+// Things written and sketched in the margins between entries.
+const SIDE_NOTES = ['more soon…', "don't forget stamps!", '♡ home', 'write back, ok?', 'next one: something sunny', 'keep the receipts →'];
+function sideNote(n) {
+  if (n % 3 !== 2) return '';
+  const i = Math.floor(n / 3);
+  return i % 2
+    ? `<span class="side-sketch s${i % 3}" aria-hidden="true">${art.doodle(i + 1)}</span>`
+    : `<p class="side-note" aria-hidden="true">${SIDE_NOTES[(i / 2) % SIDE_NOTES.length]}</p>`;
+}
+
 // Four collage layouts, washi tape or a paper clip, and the odd doodle, chosen from the card's id so
 // an entry looks the same every visit while the page as a whole never repeats.
 function entry(c, status, i) {
@@ -228,7 +245,7 @@ function entry(c, status, i) {
   const front = urls[c.front_path];
   const home = urls[c.received_path];
   const photo = front ? `<img src="${esc(front)}" alt="Front of the postcard to ${esc(name)}" loading="lazy">` : art.blankCard;
-  const fix = v === 1 ? `<span class="clip-on">${art.clip}</span>` : `<span class="tape t${pick(`${c.id}t`, 5)}"></span>`;
+  const fix = fixing(c.id, v);
   const doodle = i % 2 === 1 ? `<span class="margin-doodle">${art.doodle(pick(`${c.id}d`, 6))}</span>` : '';
   return `<article class="entry v${v} ${status}" style="--tilt:${[-3, 2.5, -1.5, 3.5][v]}deg">
       <figure class="snap">${fix}${photo}${home ? `<img class="second" src="${esc(home)}" alt="The postcard at home" loading="lazy">` : ''}</figure>
@@ -271,17 +288,39 @@ function chapters(list, keys) {
   return GROUPS.filter(([key]) => keys.includes(key)).map(([key, label]) => {
     const group = list.filter((c) => statusOf(c) === key);
     if (!group.length) return '';
-    return `<h2 class="chapter">${label} <small>${group.length}</small></h2>${group.map((c) => entry(c, key, n++)).join('')}`;
+    return `<h2 class="chapter">${label} <small>${group.length}</small></h2>${group.map((c) => entry(c, key, n) + sideNote(n++)).join('')}`;
   }).join('');
 }
 
-// Name tabs sticking out of the book's edge, one per person kept in it. Any tab opens the list of everyone.
+// Name tabs sticking out of the book's right edge, one per person kept in it. Any tab opens the list of everyone.
 function indexTabs() {
   const all = people();
   if (!all.length) return '';
-  const extra = all.length > 6 ? `<span class="itab more" style="--i:6">+${all.length - 6}</span>` : '';
+  const extra = all.length > 5 ? `<span class="itab more">+${all.length - 5}</span>` : '';
   return `<a class="index-tabs" href="#/postcards/people" aria-label="Everyone you've written to (${all.length})">${
-    all.slice(0, 6).map((p, i) => `<span class="itab w${i % 4}" style="--i:${i}">${esc(p.name)}</span>`).join('')}${extra}</a>`;
+    all.slice(0, 5).map((p, i) => `<span class="itab w${i % 4}">${esc(p.name)}</span>`).join('')}${extra}</a>`;
+}
+
+// One person's arrived postcards as a journal entry whose photo is a pile of up to three cards.
+function pileEntry(s, i) {
+  const c = s.top[0];
+  const v = pick(s.id, 4);
+  const name = nameOf(s.id);
+  const avg = stats(cards.filter((x) => x.recipient_id === s.id))?.avg;
+  const photo = (x) => (urls[x.front_path] ? `<img src="${esc(urls[x.front_path])}" alt="" loading="lazy">` : art.blankCard);
+  const under = s.top.slice(1).map((x, k) => `<span class="under" style="--k:${k + 1}">${photo(x)}</span>`).reverse().join('');
+  const doodle = i % 2 === 1 ? `<span class="margin-doodle">${art.doodle(pick(`${s.id}d`, 6))}</span>` : '';
+  return `<article class="entry pile-entry v${v} arrived" style="--tilt:${[-3, 2.5, -1.5, 3.5][v]}deg">
+      <div class="snap-stack">${under}<figure class="snap">${fixing(s.id, v)}${photo(c)}</figure></div>
+      <div class="words">
+        <p class="to">to <b>${esc(name)}</b></p>
+        ${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
+        <p class="when">${plural(s.count, 'postcard')} home · latest ${fmt(c.received_on)}</p>
+        <span class="mark arrived"><small>on average</small><b>${avg ?? '?'} days</b></span>
+      </div>
+      ${doodle}
+      <a class="open" href="#/postcards/${s.id}" aria-label="All postcards to ${esc(name)} (${s.count} home)"></a>
+    </article>`;
 }
 
 function homePage() {
@@ -289,13 +328,8 @@ function homePage() {
   const home = shelf.length ? `
     <section class="home-shelf">
       <h2 class="chapter">safely home <small>${cards.filter((c) => c.received_on).length}</small></h2>
-      <div class="stacks">${shelf.slice(0, SHELF).map((s) => `
-        <a class="stack" href="#/postcards/${s.id}" style="--tilt:${(pick(s.id, 7) - 3) * 1.2}deg" aria-label="${esc(nameOf(s.id))}: ${plural(s.count, 'postcard')} home">
-          ${pile(s.top)}
-          <span class="who"><b>${esc(nameOf(s.id))}</b><small>${plural(s.count, 'postcard')} home</small></span>
-        </a>`).join('')}
-      </div>
-      ${shelf.length > SHELF ? `<a class="pencil more-people" href="#/postcards/people">and ${shelf.length - SHELF} more behind the tabs</a>` : ''}
+      ${shelf.slice(0, SHELF).map((s, i) => pileEntry(s, i) + sideNote(i + 1)).join('')}
+      ${shelf.length > SHELF ? `<a class="pencil more-people" href="#/postcards/people">and ${shelf.length - SHELF} more people in the tabs →</a>` : ''}
     </section>` : '';
   const now = chapters(cards, ['onway', 'draft', 'lost']);
   return head('#/', 'first page', 'Postcards home', stickyNote(cards))
@@ -331,10 +365,10 @@ function journalHtml(arg) {
 function mountJournal() {
   main.querySelectorAll('.entry .open').forEach((b) => (b.onclick = () => openForm(cards.find((c) => c.id === b.dataset.id))));
   // the cards land on their piles one by one, and the tabs slide out from between the pages
-  main.querySelectorAll('.pile').forEach((pl, i) => [...pl.children].forEach((c, k) => play(c, [
+  main.querySelectorAll('.pile, .snap-stack').forEach((pl, i) => [...pl.children].forEach((c, k) => play(c, [
     { opacity: 0, transform: 'translate(-26px, -46px) rotate(-18deg) scale(1.08)' }, { opacity: 1, transform: 'none' },
   ], { duration: 420, delay: 250 + Math.min(i, 8) * 140 + k * 160, fill: 'backwards', easing: 'cubic-bezier(.3,1.3,.5,1)' })));
-  main.querySelectorAll('.itab').forEach((t, i) => play(t, [{ transform: 'translateX(26px)' }, { transform: 'none' }], { duration: 450, delay: 200 + i * 70, fill: 'backwards' }));
+  main.querySelectorAll('.itab').forEach((t, i) => play(t, [{ transform: 'translateX(-26px)' }, { transform: 'none' }], { duration: 450, delay: 200 + i * 70, fill: 'backwards' }));
 }
 
 // ---------- the postcard form (the back of a postcard) ----------

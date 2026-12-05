@@ -94,6 +94,15 @@ export const stoveBody = svg('0 0 300 330', `
     ${[[80, 92], [220, 92], [80, 222], [220, 222]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="56"/><circle cx="${x}" cy="${y}" r="40"/><circle cx="${x}" cy="${y}" r="24"/>`).join('')}
     ${[60, 120, 180, 240].map((x, i) => `<circle cx="${x}" cy="308" r="9"/><path d="M${x} 308l${[4, -4, 6, -2][i]} -8"/>`).join('')}`)}`, 'stove-body');
 
+// Half a stove (two plates in a column), sketched onto a diary page; one per page of the kitchen spread.
+export const hob = svg('0 0 150 330', `
+  ${w(`<rect x="8" y="8" width="134" height="314" rx="18" fill="#efe6d6"/>
+    ${[92, 222].map((y) => `<circle cx="75" cy="${y}" r="56" fill="#8a807a" opacity=".55"/><circle class="glow" cx="75" cy="${y}" r="44" fill="#e2683c" opacity=".5"/>`).join('')}`)}
+  ${k(`<rect x="8" y="8" width="134" height="314" rx="18"/><path d="M8 292h134"/>
+    <path d="M14 30l10-10M14 50l26-26M128 300l8-8M118 312l18-18M14 270l12-12" opacity=".35"/>
+    ${[92, 222].map((y) => `<circle cx="75" cy="${y}" r="56"/><circle cx="75" cy="${y}" r="40" stroke-dasharray="7 5"/><circle cx="75" cy="${y}" r="22"/>`).join('')}
+    ${[50, 100].map((x, i) => `<circle cx="${x}" cy="308" r="9"/><path d="M${x} 308l${[4, -5][i]} -8"/>`).join('')}`)}`, 'hob');
+
 export const bigPot = svg('0 0 140 140', `
   ${w(`<circle cx="70" cy="70" r="54" fill="${C.steel}"/><rect x="2" y="62" width="18" height="16" rx="4" fill="${C.iron}"/><rect x="120" y="62" width="18" height="16" rx="4" fill="${C.iron}"/>
     <circle cx="70" cy="70" r="45" fill="#c9502f"/>
