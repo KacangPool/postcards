@@ -228,13 +228,6 @@ h1, h2 { font-weight: 400; }
 }
 .sticky b { font-size: 1.6rem; }
 .sticky small { color: var(--pencil); font-size: .85rem; }
-.for-line { display: inline-flex; align-items: baseline; gap: .5rem; font-size: 1.05rem; color: var(--pencil); }
-.for-line select, .chip-select {
-  min-height: 44px; padding: 0 1.4rem 0 .2rem; border: 0; border-bottom: 1.5px dashed var(--ink); border-radius: 0;
-  background: transparent; font: 700 1.15rem var(--hand); color: var(--ink); appearance: none;
-  background-image: linear-gradient(45deg, #0000 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, #0000 50%);
-  background-position: right 8px top 55%, right 3px top 55%; background-size: 5px 5px; background-repeat: no-repeat;
-}
 .chapter { margin: 2.2rem 0 .4rem; font: 700 1.3rem var(--hand); text-decoration: underline wavy #f2a582; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 .chapter small { font: .72rem var(--type); color: var(--pencil); text-decoration: none; display: inline-block; margin-left: .35rem; }
 
@@ -273,6 +266,47 @@ h1, h2 { font-weight: 400; }
 .margin-doodle { position: absolute; width: 54px; right: -6px; bottom: -30px; rotate: 10deg; animation: drift 8s ease-in-out infinite; pointer-events: none; }
 .v1 .margin-doodle, .v3 .margin-doodle { right: auto; left: -14px; }
 .entry .open { position: absolute; inset: -8px; z-index: 3; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+/* safely home: one pile per person, at most three cards high */
+.stacks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 1.4rem 1rem; margin: 1.2rem 0 .6rem; }
+.stack { display: block; color: var(--ink); text-decoration: none; rotate: var(--tilt); break-inside: avoid; }
+.pile { position: relative; display: block; aspect-ratio: 3 / 2; margin: 14px 18px 10px 4px; transition: translate .3s; }
+.pc {
+  position: absolute; inset: 0; padding: 5px; background: #fffdf8;
+  translate: calc(var(--k) * 7px) calc(var(--k) * -6px); rotate: calc(var(--k) * 5deg - 2deg);
+  box-shadow: 0 6px 10px -6px #3a2e2899, 0 1px 2px #00000026;
+}
+.pc img, .pc .blank-card { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stack:hover .pile, .people a:hover .pile { translate: 0 -4px; }
+.who { display: block; text-align: center; line-height: 1.2; }
+.who b { font-size: 1.25rem; }
+.who small { display: block; font: .7rem var(--type); color: var(--pencil); }
+.more-people { display: inline-block; min-height: 44px; padding-top: .6rem; color: var(--pencil); font-size: 1.05rem; }
+
+/* everyone I write to: an address-book list */
+.people { margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.people li { break-inside: avoid; }
+.people a { display: flex; align-items: center; gap: .7rem; min-height: 64px; padding: .25rem 0; color: var(--ink); text-decoration: none; font-size: 1.3rem; }
+.people .pile { flex: none; width: 62px; margin: 8px 12px 6px 2px; }
+.people .pc { padding: 3px; translate: calc(var(--k) * 4px) calc(var(--k) * -4px); }
+.people .dots { flex: 1; min-width: 1rem; border-bottom: 2px dotted #3a2e2859; translate: 0 6px; }
+.people small { font: .7rem var(--type); color: var(--pencil); white-space: nowrap; }
+
+/* name tabs sticking out of the book's left edge */
+.book.journal { padding-left: 22px; }
+.book.journal .page { z-index: 1; }
+.index-tabs { position: absolute; z-index: 0; left: 0; top: 160px; display: flex; flex-direction: column; gap: 6px; color: var(--ink); text-decoration: none; }
+.itab {
+  display: block; width: 32px; max-height: 112px; padding: .7rem .25rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  writing-mode: vertical-rl; rotate: 180deg; border-radius: 0 7px 7px 0; font: 700 .9rem var(--hand);
+  box-shadow: 2px -2px 4px #0000004d; transition: translate .25s;
+}
+.itab.w0 { background: #f2c4a8 var(--grain); }
+.itab.w1 { background: #c9dcb8 var(--grain); }
+.itab.w2 { background: #bcd8e8 var(--grain); }
+.itab.w3 { background: #f4dd96 var(--grain); }
+.itab.more { background: var(--paper) var(--grain); font-family: var(--type); font-weight: 400; }
+.index-tabs:hover .itab, .index-tabs:focus-visible .itab { translate: -4px 0; }
+
 .empty { position: relative; max-width: 300px; margin: 3rem auto 0; text-align: center; }
 .empty .blank-card { rotate: -3deg; filter: drop-shadow(0 8px 8px #3a2e2840); }
 .empty p { margin: .8rem 0 0; font-size: 1.15rem; }
@@ -314,6 +348,15 @@ h1, h2 { font-weight: 400; }
 .counter > .to-diary { justify-self: start; }
 .stove { position: relative; width: min(94vw, 560px, calc((100dvh - 12rem) * 300 / 330)); aspect-ratio: 300 / 330; margin: 0 auto; }
 .stove-body { position: absolute; inset: 0; filter: drop-shadow(0 16px 18px #0000004d); }
+/* the stove drawn across an open diary on the counter */
+.cook-book { width: min(100%, 1060px); }
+.cook-spread { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2% 3%; }
+.cook-spread .kitchen-title { margin: 0 auto .4rem; padding: 0; background: none; box-shadow: none; }
+.cook-spread .kitchen-title::before { display: none; }
+.cook-spread .stove { width: min(100%, 520px, calc((min(82dvh, 740px) - 6.5rem) * 300 / 330)); margin: 0; }
+.cook-prop { position: absolute; width: 44%; max-width: 190px; opacity: .9; }
+.cook-prop.knife { left: 4%; bottom: 3%; rotate: -24deg; }
+.cook-prop.whisk { right: 5%; top: 4%; rotate: 28deg; }
 .glow { opacity: .55; animation: glow 3.4s ease-in-out infinite alternate; }
 .burner { position: absolute; width: 44%; translate: -50% -50%; color: var(--ink); text-decoration: none; }
 .burner.main { left: 26.7%; top: 27.9%; }
@@ -516,6 +559,10 @@ dialog button:disabled { opacity: .6; }
   .flow { columns: 2; column-gap: 120px; padding: 2rem 3.4rem 5rem; }
   .entry, .journal-head, .empty { break-inside: avoid; }
   .chapter { break-after: avoid; }
+  .home-shelf { break-before: column; }
+  .book.journal { padding-left: 44px; }
+  .index-tabs { left: 2px; top: 130px; gap: 8px; }
+  .itab { width: 38px; max-height: 130px; font-size: 1rem; }
   .table-layout.cooking { grid-template-columns: 200px minmax(0, 1fr) 200px; align-items: start; }
   .table-layout:not(.cooking) { max-width: 720px; }
   .ingredients { position: sticky; top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: .2rem; }

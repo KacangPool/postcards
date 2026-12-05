@@ -1,5 +1,5 @@
 import { configured, db, session, $, esc, fmt, upload, removeFiles, signedUrls, icon, play, wait, turnLeaf } from './shared.js';
-import { today, daysBetween, statusOf, transitDays, stats, pick } from './logic.js';
+import { today, daysBetween, statusOf, transitDays, stats, pick, piles } from './logic.js';
 import { recipeScene, newRecipe } from './recipes.js';
 import * as art from './art.js';
 
@@ -17,7 +17,7 @@ const GROUPS = [
 let recipients = [];
 let cards = [];
 let urls = {}; // storage path -> signed URL
-let filter = '';
+let filter = ''; // the person whose page is open; new postcards default to them
 let editing = null;
 let current = null; // the scene on screen: { to: 'home' | 'postcards' | 'kitchen', view, arg }
 let firstOpen = false; // play the cover opening once per launch
@@ -26,7 +26,7 @@ function fail(message) {
   main.innerHTML = `<section class="scene desk"><p class="msg error">${esc(message)}</p></section>`;
 }
 
-// ---------- navigation: #/ (spread), #/postcards, #/recipes, #/recipes/<category>, #/recipe/<id> ----------
+// ---------- navigation: #/ (spread), #/postcards, #/postcards/people, #/postcards/<person>, #/recipes, #/recipes/<category>, #/recipe/<id> ----------
 
 async function route() {
   if (!session.user) return showLogin();
@@ -34,7 +34,7 @@ async function route() {
   const to = view === 'postcards' ? 'postcards' : view === 'recipes' || view === 'recipe' ? 'kitchen' : 'home';
   $('#add').hidden = !(to === 'postcards' || (view === 'recipes' && arg));
   try {
-    const scene = to === 'home' ? spreadScene() : to === 'postcards' ? await journalScene() : await recipeScene(view, arg);
+    const scene = to === 'home' ? spreadScene() : to === 'postcards' ? await journalScene(arg) : await recipeScene(view, arg);
     await swap(current, { to, view, arg }, scene);
   } catch (err) {
     fail(err.message);
@@ -48,6 +48,7 @@ async function swap(from, next, scene) {
   const now = next.to;
   if (was === 'home' && now === 'postcards') await turnLeaf($('.page.right'), { from: 0, to: -180, duration: 750 });
   if (was === 'home' && now === 'kitchen') await turnLeaf($('.page.left'), { from: 0, to: 180, duration: 750 });
+  if (was === 'postcards' && now === 'postcards' && depth(next.arg) > depth(from.arg)) await turnLeaf($('.journal .page'), { from: 0, to: -180, duration: 650 });
   main.innerHTML = scene.html;
   window.scrollTo(0, 0);
   current = next;
@@ -60,7 +61,7 @@ async function swap(from, next, scene) {
     const page = $(was === 'postcards' ? '.page.right' : '.page.left');
     const other = $(was === 'postcards' ? '.page.left' : '.page.right');
     turnLeaf(page, { from: was === 'postcards' ? -180 : 180, to: 0, back: other, duration: 750 });
-  } else if (now === 'kitchen' && was !== 'kitchen') {
+  } else if (now === 'kitchen' && was !== 'kitchen' && next.arg) { // the stove sets its own table
     play(el, [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(120% at 50% 50%)' }], { duration: 800, easing: 'cubic-bezier(.6,0,.3,1)' });
   } else if (now === 'postcards' && was !== 'postcards') {
     el.querySelectorAll('.entry').forEach((e, i) => play(e, [{ opacity: 0, transform: 'translateY(14px) rotate(-1deg)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 120 + i * 70, fill: 'backwards' }));
@@ -68,6 +69,8 @@ async function swap(from, next, scene) {
     play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
   }
 }
+
+const depth = (arg) => (!arg ? 0 : arg === 'people' ? 1 : 2); // postcards → everyone → one person
 
 async function start() {
   if (!configured) return fail('Fill in config.js first (see README).');
@@ -187,7 +190,7 @@ async function closeDiary() {
 
 // ---------- postcards: a journal, one collage entry per card ----------
 
-async function journalScene() {
+async function journalScene(arg) {
   const [r, c] = await Promise.all([
     db.from('recipients').select().order('name'),
     db.from('postcards').select().order('sent_on', { ascending: false, nullsFirst: true }),
@@ -196,7 +199,8 @@ async function journalScene() {
   recipients = r.data;
   cards = c.data;
   urls = await signedUrls(cards.flatMap((x) => PHOTOS.map((k) => x[`${k}_path`])).filter(Boolean));
-  return { html: journalHtml(), mount: mountJournal };
+  filter = recipients.some((x) => x.id === arg) ? arg : '';
+  return { html: journalHtml(arg), mount: mountJournal };
 }
 
 const nameOf = (id) => recipients.find((r) => r.id === id)?.name ?? '?';
@@ -239,46 +243,98 @@ function entry(c, status, i) {
     </article>`;
 }
 
-function journalHtml() {
-  const shown = filter ? cards.filter((c) => c.recipient_id === filter) : cards;
-  const s = stats(shown);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const SHELF = 4; // piles on the main page; everyone else lives behind the index tabs
+
+// People with at least one postcard, A to Z.
+const people = () => recipients.filter((r) => cards.some((c) => c.recipient_id === r.id));
+
+// Up to three cards lying on top of each other, newest on top.
+const pile = (list) => `<span class="pile">${list.slice(0, 3).map((c, k) => `<span class="pc" style="--k:${k}">${
+  urls[c.front_path] ? `<img src="${esc(urls[c.front_path])}" alt="" loading="lazy">` : art.blankCard}</span>`).reverse().join('')}</span>`;
+
+function stickyNote(list) {
+  const s = stats(list);
+  return `<p class="sticky">${s ? `<b>${s.avg}</b> days on the road, on average<br><small>fastest ${s.min} · slowest ${s.max} · ${s.count} arrived</small>` : 'No postcard has arrived yet.<br><small>The day count starts when one does.</small>'}</p>`;
+}
+
+const head = (href, back, title, extra = '') => `
+  <header class="journal-head">
+    <a class="back-link" href="${href}">${icon.back}${back}</a>
+    <h1>${esc(title)}</h1>
+    <span class="head-sprig">${art.sprig}</span>
+    ${extra}
+  </header>`;
+
+function chapters(list, keys) {
   let n = 0;
-  const groups = GROUPS.map(([key, label]) => {
-    const list = shown.filter((c) => statusOf(c) === key);
-    if (!list.length) return '';
-    return `<h2 class="chapter">${label} <small>${list.length}</small></h2>${list.map((c) => entry(c, key, n++)).join('')}`;
+  return GROUPS.filter(([key]) => keys.includes(key)).map(([key, label]) => {
+    const group = list.filter((c) => statusOf(c) === key);
+    if (!group.length) return '';
+    return `<h2 class="chapter">${label} <small>${group.length}</small></h2>${group.map((c) => entry(c, key, n++)).join('')}`;
   }).join('');
+}
+
+// Name tabs sticking out of the book's edge, one per person kept in it. Any tab opens the list of everyone.
+function indexTabs() {
+  const all = people();
+  if (!all.length) return '';
+  const extra = all.length > 6 ? `<span class="itab more" style="--i:6">+${all.length - 6}</span>` : '';
+  return `<a class="index-tabs" href="#/postcards/people" aria-label="Everyone you've written to (${all.length})">${
+    all.slice(0, 6).map((p, i) => `<span class="itab w${i % 4}" style="--i:${i}">${esc(p.name)}</span>`).join('')}${extra}</a>`;
+}
+
+function homePage() {
+  const shelf = piles(cards);
+  const home = shelf.length ? `
+    <section class="home-shelf">
+      <h2 class="chapter">safely home <small>${cards.filter((c) => c.received_on).length}</small></h2>
+      <div class="stacks">${shelf.slice(0, SHELF).map((s) => `
+        <a class="stack" href="#/postcards/${s.id}" style="--tilt:${(pick(s.id, 7) - 3) * 1.2}deg" aria-label="${esc(nameOf(s.id))}: ${plural(s.count, 'postcard')} home">
+          ${pile(s.top)}
+          <span class="who"><b>${esc(nameOf(s.id))}</b><small>${plural(s.count, 'postcard')} home</small></span>
+        </a>`).join('')}
+      </div>
+      ${shelf.length > SHELF ? `<a class="pencil more-people" href="#/postcards/people">and ${shelf.length - SHELF} more behind the tabs</a>` : ''}
+    </section>` : '';
+  const now = chapters(cards, ['onway', 'draft', 'lost']);
+  return head('#/', 'first page', 'Postcards home', stickyNote(cards))
+    + (now || home ? now + home : `<div class="empty"><span class="tape t1"></span>${art.blankCard}<p>The first postcard goes here.</p><p class="pencil">Tap the red seal to write it in.</p></div>`);
+}
+
+function peoplePage() {
+  const all = people();
+  return head('#/postcards', 'postcards', 'Everyone I write to')
+    + (all.length ? `<ul class="people">${all.map((p) => {
+      const mine = cards.filter((c) => c.recipient_id === p.id);
+      return `<li><a href="#/postcards/${p.id}">${pile(mine)}<span class="name">${esc(p.name)}</span><span class="dots"></span><small>${plural(mine.length, 'postcard')}</small></a></li>`;
+    }).join('')}</ul>` : '<p class="pencil">Nobody yet. Tap the red seal to write the first postcard.</p>');
+}
+
+function personPage(id) {
+  const mine = cards.filter((c) => c.recipient_id === id);
+  return head('#/postcards/people', 'everyone', `Postcards to ${nameOf(id)}`, stickyNote(mine))
+    + (chapters(mine, GROUPS.map(([k]) => k)) || `<p class="pencil">Nothing for ${esc(nameOf(id))} yet. Tap the red seal to write one.</p>`);
+}
+
+function journalHtml(arg) {
+  const inner = arg === 'people' ? peoplePage() : filter ? personPage(filter) : homePage();
   return `
     <section class="scene desk">
       <div class="book journal">
-        <div class="page right paper">
-          <div class="flow">
-            <header class="journal-head">
-              <a class="back-link" href="#/">${icon.back}first page</a>
-              <h1>Postcards home</h1>
-              <span class="head-sprig">${art.sprig}</span>
-              <p class="sticky">${s ? `<b>${s.avg}</b> days on the road, on average<br><small>fastest ${s.min} · slowest ${s.max} · ${s.count} arrived</small>` : 'No postcard has arrived yet.<br><small>The day count starts when one does.</small>'}</p>
-              <label class="for-line">for
-                <select id="filter">
-                  <option value="">everyone</option>
-                  ${recipients.map((r) => `<option value="${r.id}" ${r.id === filter ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
-                </select>
-              </label>
-            </header>
-            ${groups || `<div class="empty"><span class="tape t1"></span>${art.blankCard}<p>The first postcard goes here.</p><p class="pencil">Tap the red seal to write it in.</p></div>`}
-          </div>
-        </div>
+        ${indexTabs()}
+        <div class="page right paper"><div class="flow">${inner}</div></div>
       </div>
     </section>`;
 }
 
 function mountJournal() {
-  $('#filter').onchange = (e) => {
-    filter = e.target.value;
-    main.innerHTML = journalHtml();
-    mountJournal();
-  };
   main.querySelectorAll('.entry .open').forEach((b) => (b.onclick = () => openForm(cards.find((c) => c.id === b.dataset.id))));
+  // the cards land on their piles one by one, and the tabs slide out from between the pages
+  main.querySelectorAll('.pile').forEach((pl, i) => [...pl.children].forEach((c, k) => play(c, [
+    { opacity: 0, transform: 'translate(-26px, -46px) rotate(-18deg) scale(1.08)' }, { opacity: 1, transform: 'none' },
+  ], { duration: 420, delay: 250 + Math.min(i, 8) * 140 + k * 160, fill: 'backwards', easing: 'cubic-bezier(.3,1.3,.5,1)' })));
+  main.querySelectorAll('.itab').forEach((t, i) => play(t, [{ transform: 'translateX(26px)' }, { transform: 'none' }], { duration: 450, delay: 200 + i * 70, fill: 'backwards' }));
 }
 
 // ---------- the postcard form (the back of a postcard) ----------

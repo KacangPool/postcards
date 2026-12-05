@@ -45,23 +45,47 @@ export async function recipeScene(view, arg) {
 
 // ---------- the stove: four hot plates, one per category ----------
 
+// Pots, tray and cups are set down on the plates one by one, as if someone is laying out the kitchen.
+const SET_DOWN = { main: [-90, -70, -16], dessert: [90, -80, 12], drinks: [-95, 70, 10], appetizer: [95, 75, -14] };
+
 function stoveScene() {
   return {
     html: `
     <section class="scene kitchen counter">
       <a class="to-diary" href="#/">${icon.back}back to the diary</a>
-      <h1 class="kitchen-title">What's cooking?</h1>
-      <div class="stove">
-        ${art.stoveBody}
-        ${Object.entries(CATEGORIES).map(([k, c]) => `
-          <a class="burner ${k}" href="#/recipes/${k}">
-            <span class="ware">${c.ware}</span>
-            <span class="tag">${c.plural}<small>${count(recipes.filter((r) => r.category === k).length)}</small></span>
-          </a>`).join('')}
+      <div class="book spread cook-book">
+        <div class="page left paper"><span class="cook-prop knife">${art.props.knife}</span></div>
+        <div class="page right paper"><span class="cook-prop whisk">${art.props.whisk}</span></div>
+        <div class="cook-spread">
+          <h1 class="kitchen-title">What's cooking?</h1>
+          <div class="stove">
+            ${art.stoveBody}
+            ${Object.entries(CATEGORIES).map(([k, c]) => `
+              <a class="burner ${k}" href="#/recipes/${k}">
+                <span class="ware">${c.ware}</span>
+                <span class="tag">${c.plural}<small>${count(recipes.filter((r) => r.category === k).length)}</small></span>
+              </a>`).join('')}
+          </div>
+        </div>
       </div>
     </section>`,
     mount(from) {
-      if (from?.to === 'kitchen') play(main.firstElementChild, [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none' }], { duration: 500 });
+      if (from?.to === 'kitchen') return play(main.firstElementChild, [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none' }], { duration: 500 });
+      main.querySelectorAll('.burner').forEach((b, i) => {
+        const [x, y, r] = SET_DOWN[b.classList[1]];
+        const delay = 300 + i * 280;
+        play(b.querySelector('.ware'), [
+          { opacity: 0, transform: `translate(${x}%, ${y}%) rotate(${r}deg) scale(1.3)`, filter: 'drop-shadow(0 40px 18px #00000026)' },
+          { opacity: 1, offset: 0.3 },
+          { transform: 'translate(0, -4%) scale(1.06)', filter: 'drop-shadow(0 18px 10px #00000040)', offset: 0.78 },
+          { transform: 'scale(.97)', offset: 0.9 },
+          { opacity: 1, transform: 'none', filter: 'drop-shadow(0 10px 7px #0000005c)' },
+        ], { duration: 760, delay, fill: 'backwards', easing: 'cubic-bezier(.35,.6,.3,1)' });
+        play(b.querySelector('.tag'), [{ opacity: 0, transform: 'translateY(8px) rotate(-6deg)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: delay + 650, fill: 'backwards' });
+      });
+      main.querySelectorAll('.cook-prop').forEach((el, i) => play(el, [
+        { opacity: 0, transform: `translateX(${i ? 60 : -60}px) rotate(${i ? 20 : -20}deg)` }, { opacity: 1, transform: 'none' },
+      ], { duration: 600, delay: 1500 + i * 200, fill: 'backwards', easing: 'cubic-bezier(.3,1.3,.5,1)' }));
     },
   };
 }

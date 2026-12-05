@@ -168,7 +168,11 @@ Left page: the steaming-pot stamp top-right, a hand-drawn arrow curving to the l
 ### Journal entries
 A paper snap (7px white border, tilted by `--tilt`) with an optional second photo tucked over its corner, handwritten "to" line, note, typewriter dates and a round postmark (On its way / Arrived with days travelled / Lost as a rectangular stamp). Washi tape or a paper clip pins each entry; small margin doodles drift. The whole entry is one button that opens it for editing. Chapters per month carry a peach wavy underline; a butter sticky note shows the count.
 
+### Piles and name tabs
+Arrived postcards lie in one pile per person: up to three cards (newest on top, each lower card offset 7px and turned 5deg), the person's name in Kalam and a typewriter count beneath. The main page shows the four most recent people, in the right-hand column on wide screens; everyone else is reached through name tabs (pastel washes, vertical Kalam, up to six plus a "+N" tab) tucked behind the page's left edge. The tabs open an address-book list; a name opens that person's own journal page. Cards land on their piles one at a time and the tabs slide out from between the pages.
+
 ### Stove and burners
+The stove is drawn across an open diary spread lying on the terrazzo counter, with a knife and a whisk on the pages. On arrival the pot, tray, cups and pan are set down one by one from outside the plates (scale 1.3 to 1 with a small settle), then their tags appear.
 A top-down stove with four burners at fixed positions (Main pot, Dessert tray, Drinks cups, Appetizer oil pan), a glowing ring, rising steam and bubbles. Each burner carries a torn kraft tag (Kalam 700 name, typewriter count). Hover or focus lifts and tilts the cookware.
 
 ### Tables

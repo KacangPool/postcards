@@ -27,9 +27,10 @@ The app is a diary. Write your email on the **Name** line and your password on t
 
 - **Opening spread:** tap the pot stamp (left page) for Recipes, or the flower stamp (right page) for Postcards. The page turns that way. **Close the diary** (red ribbon) signs out.
 - **Postcards:** each card is a journal entry. The **red seal** writes a new one; "+ someone new…" in the *To* list adds a person. Tap an entry to edit it, add the arrival date and mom's photo, or **Tear out** (delete) it.
-  - The *for everyone* line filters to one person (their entries and their own average).
-  - Groups: *still travelling* (day count), *waiting to be posted*, *lost on the way?* (sent > 60 days, no arrival), *safely home*.
-- **Recipes:** the stove has four hot plates: big pot = Main, baking tray = Dessert, cups = Drinks, oil pan = Appetizer. Each leads to its own kitchen table.
+  - Groups: *still travelling* (day count), *waiting to be posted*, *lost on the way?* (sent > 60 days, no arrival).
+  - *Safely home* cards lie in one pile per person (up to 3 cards high), the four most recent people first. Tap a pile to see everything sent to that person.
+  - The coloured **name tabs** sticking out of the book's left edge open the list of everyone you've written to; pick a name to see their postcards and their own average.
+- **Recipes:** an open diary on the kitchen counter with a stove drawn across it. The cookware is set down on the four hot plates: big pot = Main, baking tray = Dessert, cups = Drinks, oil pan = Appetizer. Each leads to its own kitchen table.
   - On a table, the **red seal** adds a recipe there. Open one: the recipe book lies in the middle and its ingredients around it. Tap an ingredient to highlight it in the recipe table, or tap a row in the table to see the ingredient.
   - One-time: run `schema-recipes.sql` in the Supabase SQL Editor (same way as `schema.sql`).
   - A recipe has one or more **parts** (Nasi Ayam: chicken, rice, soup, chili sauce, ginger sauce, veggies). Each part is a list of **steps**: what you do plus the ingredients you add (amount optional). Steps without ingredients at the start ("Preheat oven") appear above the table.

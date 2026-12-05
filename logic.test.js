@@ -75,3 +75,14 @@ test('pick is stable and in range', async () => {
   assert.equal(pick('abc', 5), pick('abc', 5));
   for (const id of ['a', 'b', 'c1', 'uuid-1234']) assert.ok(pick(id, 4) >= 0 && pick(id, 4) < 4);
 });
+
+test('piles: one per person, newest arrival first, at most 3 cards shown', async () => {
+  const { piles } = await import('./logic.js');
+  const c = (id, to, home) => ({ id, recipient_id: to, sent_on: '2026-01-01', received_on: home });
+  const got = piles([
+    c(1, 'mama', '2026-02-01'), c(2, 'mama', '2026-05-01'), c(3, 'mama', '2026-03-01'), c(4, 'mama', '2026-04-01'),
+    c(5, 'abah', '2026-06-01'), { id: 6, recipient_id: 'abah', sent_on: '2026-06-01' },
+  ]);
+  assert.deepEqual(got.map((p) => [p.id, p.count, p.top.map((x) => x.id)]), [['abah', 1, [5]], ['mama', 4, [2, 4, 3]]]);
+  assert.deepEqual(piles([]), []);
+});

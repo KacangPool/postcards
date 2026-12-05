@@ -14,6 +14,23 @@ export function statusOf(card, now = today()) {
   return daysBetween(card.sent_on, now) > LOST_AFTER_DAYS ? 'lost' : 'onway';
 }
 
+// Arrived postcards as one pile per person, the person with the latest arrival first.
+// A pile shows at most 3 cards (newest on top); count keeps the real number.
+export function piles(cards) {
+  const by = new Map();
+  for (const c of cards) {
+    if (!c.received_on) continue;
+    if (!by.has(c.recipient_id)) by.set(c.recipient_id, []);
+    by.get(c.recipient_id).push(c);
+  }
+  return [...by]
+    .map(([id, list]) => {
+      list.sort((a, b) => b.received_on.localeCompare(a.received_on));
+      return { id, count: list.length, top: list.slice(0, 3), latest: list[0].received_on };
+    })
+    .sort((a, b) => b.latest.localeCompare(a.latest));
+}
+
 export function transitDays(card) {
   return card.sent_on && card.received_on ? daysBetween(card.sent_on, card.received_on) : null;
 }
