@@ -2,12 +2,13 @@ import { db, $, esc, upload, removeFiles, signedUrls, icon, play, calm } from '.
 import { recipeTable, ingredientKind, pick } from './logic.js';
 import * as art from './art.js';
 
-// Each category is a hot plate on the stove and its own kitchen table.
+// Main dishes and appetizers cook on the stove (left page); desserts and drinks sit on the table (right page).
+// Each one leads to its own kitchen table; origin is where that table zooms out of.
 const CATEGORIES = {
-  main: { label: 'main dish', plural: 'Main dishes', ware: art.bigPot, origin: '27% 30%' },
-  dessert: { label: 'dessert', plural: 'Desserts', ware: art.bakingTray, origin: '73% 30%' },
-  drinks: { label: 'drink', plural: 'Drinks', ware: art.drinkCups, origin: '27% 68%' },
-  appetizer: { label: 'appetizer', plural: 'Appetizers', ware: art.oilPan, origin: '73% 68%' },
+  main: { label: 'main dish', plural: 'Main dishes', ware: art.bigPot, origin: '22% 38%' },
+  dessert: { label: 'dessert', plural: 'Desserts', pieces: { mess: art.sweets.mess, bowl: art.sweets.bowl, mixer: art.sweets.mixer }, origin: '72% 38%' },
+  drinks: { label: 'drink', plural: 'Drinks', pieces: { mess: art.sips.mess, jar: art.sips.jar, dispenser: art.sips.dispenser, cups: art.sips.cups }, origin: '78% 72%' },
+  appetizer: { label: 'appetizer', plural: 'Appetizers', ware: art.oilPan, origin: '36% 70%' },
 };
 const PROPS = {
   main: ['board', 'knife'],
@@ -48,11 +49,9 @@ export async function recipeScene(view, arg) {
 // Pots, tray and cups are set down on the plates one by one, as if someone is laying out the kitchen.
 const SET_DOWN = { main: [-90, -70, -16], dessert: [90, -80, 12], drinks: [-95, 70, 10], appetizer: [95, 75, -14] };
 
-const burner = (k) => `
-  <a class="burner ${k}" href="#/recipes/${k}">
-    <span class="ware">${CATEGORIES[k].ware}</span>
-    <span class="tag">${CATEGORIES[k].plural}<small>${count(recipes.filter((r) => r.category === k).length)}</small></span>
-  </a>`;
+const tag = (k) => `<span class="tag">${CATEGORIES[k].plural}<small>${count(recipes.filter((r) => r.category === k).length)}</small></span>`;
+const burner = (k) => `<a class="burner ${k}" href="#/recipes/${k}"><span class="ware">${CATEGORIES[k].ware}</span>${tag(k)}</a>`;
+const station = (k) => `<a class="station ${k}" href="#/recipes/${k}">${Object.entries(CATEGORIES[k].pieces).map(([n, svg]) => `<span class="piece ${n}${n === 'mess' ? '' : ' item'}">${svg}</span>`).join('')}${tag(k)}</a>`;
 const sticker = (art, cls) => `<span class="sticker ${cls}" aria-hidden="true">${art}</span>`;
 
 function stoveScene() {
@@ -63,20 +62,14 @@ function stoveScene() {
       <div class="book spread cook-book">
         <div class="page left paper">
           <h1 class="kitchen-title">What's cooking?</h1>
-          <div class="hob-wrap">${art.hob}${burner('main')}${burner('drinks')}</div>
           ${sticker(art.ingredientArt('chili'), 's-chili')}
-          ${sticker(art.ingredientArt('garlic'), 's-garlic wide')}
-          ${sticker(art.ingredientArt('tomato'), 's-tomato wide')}
+          <div class="hob-wrap">${art.stoveBody}${art.hob}${burner('main')}${burner('appetizer')}</div>
           <p class="kitchen-note n-left"><span class="tape t2"></span>taste as you go!</p>
-          <span class="page-sprig">${art.sprig}</span>
         </div>
         <div class="page right paper">
-          <p class="kitchen-note n-right"><span class="tape t0"></span>pick a plate ↓</p>
+          <p class="kitchen-note n-right"><span class="tape t0"></span>sweets &amp; sips</p>
           ${sticker(art.props.lemonSlice, 's-lemon')}
-          <div class="hob-wrap">${art.hob}${burner('dessert')}${burner('appetizer')}</div>
-          ${sticker(art.props.whisk, 's-whisk wide')}
-          ${sticker(art.ingredientArt('lemon'), 's-lemon2 wide')}
-          <span class="cook-stars">${art.doodle(4)}</span>
+          <div class="sweet-table">${station('dessert')}${station('drinks')}</div>
         </div>
       </div>
     </section>`,
@@ -93,6 +86,15 @@ function stoveScene() {
           { opacity: 1, transform: 'none', filter: 'drop-shadow(0 3px 2px #00000033)' },
         ], { duration: 760, delay, fill: 'backwards', easing: 'cubic-bezier(.35,.6,.3,1)' });
         play(b.querySelector('.tag'), [{ opacity: 0, transform: 'translateY(8px) rotate(-6deg)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: delay + 650, fill: 'backwards' });
+      });
+      main.querySelectorAll('.station').forEach((st, s) => {
+        st.querySelectorAll('.item').forEach((g, i) => play(g, [
+          { opacity: 0, transform: `translate(${s ? 30 : -30}px, -40px) rotate(${i % 2 ? 14 : -14}deg) scale(1.25)` },
+          { opacity: 1, transform: 'translateY(-4px) scale(1.04)', offset: 0.8 },
+          { opacity: 1, transform: 'none' },
+        ], { duration: 650, delay: 500 + s * 700 + i * 220, fill: 'backwards', easing: 'cubic-bezier(.35,.6,.3,1)' }));
+        play(st.querySelector('.mess'), [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 900 + s * 700, fill: 'backwards' });
+        play(st.querySelector('.tag'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 1300 + s * 700, fill: 'backwards' });
       });
       main.querySelectorAll('.sticker, .kitchen-note').forEach((el, i) => play(el, [
         { opacity: 0, transform: 'scale(1.4) rotate(-12deg)' }, { opacity: 1, transform: 'none' },

@@ -174,8 +174,8 @@ Safely-home postcards appear as one journal entry per person, in the same four a
 ### Real-book details
 Photos are fixed with washi tape, a paper clip or four dark photo corners. Pencil side notes (Homemade Apple, pencil colour) and greyed sketches sit in the margins every third entry. A dashed stitch line runs down the gutter (left edge on phones, centre on spreads).
 
-### Stove and burners
-The kitchen is an open diary on the terrazzo counter. Each page carries half a stove sketched onto the paper (a two-plate hob, multiplied into the paper grain): Main and Drinks on the left, Dessert and Appetizer on the right. Die-cut stickers (chili, garlic, tomato, lemon, whisk; white outline) and taped notes ("pick a plate", "taste as you go!") fill the margins; the side stickers show from 900px. On arrival the cookware is set down plate by plate, then the stickers pop on.
+### Stove and sweet table
+The kitchen is an open diary on the terrazzo counter, and the drawings fill the pages. Left page: the stove, multiplied into the paper; from 900px the full four-plate stove with Main (big pot) top left and Appetizers (oil pan) bottom right, on phones a two-plate hob with Main above Appetizers. Right page: a sketched wooden table top seen from above. Desserts take the top half: a mixing bowl with a whisk in it, a stand mixer, and a deliberate mess of flour, batter drips, chocolate chips, sprinkles and eggshell. Drinks take the bottom half: a big jar with ice, lemon and a ladle, a drinks dispenser and two cups. The pieces are separate SVGs laid out per screen size. On arrival the cookware is set down plate by plate and the table pieces one by one, then tags, notes and stickers appear.
 
 ### Tables
 Each category is its own top-view surface: butcher block (Main), marble with flour (Dessert), mint café tile (Drinks), rattan with banana leaf (Appetizer), each with its own oversized props bleeding off the edges. A taped paper title names the table.

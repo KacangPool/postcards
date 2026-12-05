@@ -377,46 +377,79 @@ h1, h2 { font-weight: 400; }
 .counter > .to-diary { justify-self: start; }
 .stove { position: relative; width: min(94vw, 560px, calc((100dvh - 12rem) * 300 / 330)); aspect-ratio: 300 / 330; margin: 0 auto; }
 .stove-body { position: absolute; inset: 0; filter: drop-shadow(0 16px 18px #0000004d); }
-/* the kitchen diary: half a stove sketched on each page, stickers and notes around it */
+/* the kitchen diary: the stove fills the left page (Main, Appetizer), the sweet table fills the right (Desserts, Drinks) */
 .cook-book { width: min(100%, 1060px); }
 .cook-book .kitchen-title {
-  position: absolute; top: 4cqh; left: 0; right: 0; margin: 0; padding: 0 6%; background: none; box-shadow: none;
+  position: absolute; top: 2cqh; left: 0; right: 0; margin: 0; padding: 0 6%; background: none; box-shadow: none;
   text-align: center; font-size: clamp(1.15rem, 9cqw, 2.3rem); line-height: 1.5;
 }
 .cook-book .kitchen-title::before { display: none; }
-.hob-wrap { position: absolute; left: 50%; top: 58cqh; width: min(78cqw, 64cqh * 150 / 330); aspect-ratio: 150 / 330; translate: -50% -50%; }
-.hob { position: absolute; inset: 0; mix-blend-mode: multiply; }
-.hob-wrap .burner { left: 50%; width: 88%; }
-.hob-wrap .burner.main, .hob-wrap .burner.dessert { left: 50%; top: 27.9%; }
-.hob-wrap .burner.drinks, .hob-wrap .burner.appetizer { left: 50%; top: 67.3%; }
-.hob-wrap .burner .ware { width: 84%; margin: 0 auto; filter: drop-shadow(0 3px 2px #00000033); }
-.hob-wrap .burner .tag { bottom: -10%; font-size: clamp(.8rem, 7cqw, 1.05rem); }
+.hob-wrap { position: absolute; left: 50%; top: 53cqh; width: min(94cqw, 80cqh * 150 / 330); aspect-ratio: 150 / 330; translate: -50% -50%; }
+.hob-wrap > .art { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; }
+.hob-wrap .stove-body { display: none; }
+.hob-wrap .burner { width: 88%; }
+.hob-wrap .burner.main { left: 50%; top: 27.9%; }
+.hob-wrap .burner.appetizer { left: 50%; top: 67.3%; }
+.hob-wrap .burner .ware { width: 86%; margin: 0 auto; filter: drop-shadow(0 3px 2px #00000033); }
+.cook-book .tag { font-size: clamp(.8rem, 7cqw, 1.1rem); }
+.hob-wrap .burner .tag { bottom: -10%; }
+
+/* the sweet table: a drawn table top with the dessert corner and the drinks corner on it */
+.sweet-table {
+  position: absolute; inset: 11cqh 4% 3cqh; border: 1.6px solid #3a2e28b3; border-radius: 12px; rotate: -.6deg;
+  background: repeating-linear-gradient(90deg, #0000 0 22px, #a8714a26 22px 23.5px, #0000 23.5px 41px, #a8714a1a 41px 42px), #ecd5b2a6;
+  box-shadow: inset 0 0 0 5px #fff6, 0 4px 0 -1px #c9a77a99; mix-blend-mode: multiply;
+}
+.station { position: absolute; left: 0; right: 0; color: var(--ink); text-decoration: none; }
+.station.dessert { top: 0; height: 52%; }
+.station.drinks { bottom: 0; height: 48%; }
+.piece { position: absolute; display: block; }
+.piece .art { display: block; width: 100%; height: 100%; }
+.piece.mess { inset: 0; }
+.piece.bowl { width: 96%; aspect-ratio: 176 / 136; left: 2%; top: 3%; }
+.piece.mixer { width: 52%; aspect-ratio: 78 / 88; right: 2%; bottom: 13%; }
+.piece.jar { width: 96%; aspect-ratio: 180 / 152; left: 2%; top: 2%; }
+.piece.dispenser { width: 54%; aspect-ratio: 90 / 96; right: 2%; bottom: 13%; }
+.piece.cups { width: 46%; aspect-ratio: 82 / 56; left: 3%; bottom: 16%; }
+.sweet-table .station .tag { position: absolute; left: 50%; bottom: 1%; translate: -50% 0; rotate: -3deg; z-index: 2; }
+.sweet-table .station.drinks .tag { rotate: 2deg; }
+.station:hover .item, .station:focus-visible .item { translate: 0 -3px; }
+.item { transition: translate .3s; }
+
 .sticker {
   position: absolute; z-index: 1; width: clamp(38px, 18cqw, 80px); pointer-events: none;
   filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 3px #3a2e2840);
 }
-.s-chili { top: 15cqh; right: 7%; rotate: 18deg; }
-.s-lemon { top: 15cqh; left: 7%; rotate: -10deg; }
-.s-garlic { top: 34cqh; left: 7%; rotate: -12deg; }
-.s-tomato { top: 66cqh; left: 10%; rotate: 8deg; }
-.s-whisk { top: 30cqh; right: 3%; width: clamp(60px, 26cqw, 150px); rotate: 64deg; }
-.s-lemon2 { top: 70cqh; right: 9%; rotate: -14deg; }
-.sticker.wide { display: none; }
+.s-chili { top: 9cqh; right: 4%; rotate: 18deg; z-index: 2; }
+.s-lemon { bottom: 0; right: 1%; rotate: -10deg; z-index: 2; }
 .kitchen-note {
-  position: absolute; z-index: 1; margin: 0; padding: .55rem .8rem .45rem; max-width: 80cqw;
+  position: absolute; z-index: 2; margin: 0; padding: .5rem .8rem .4rem; max-width: 80cqw;
   background: #fffdf6 var(--grain); box-shadow: 0 4px 8px -4px #3a2e2899; font-size: clamp(.8rem, 7.5cqw, 1.15rem); line-height: 1.2; text-align: center;
 }
 .kitchen-note .tape { width: 54px; height: 18px; top: -9px; }
-.n-left { bottom: 6cqh; left: 50%; translate: -50% 0; rotate: -3deg; }
-.n-right { top: 5cqh; left: 50%; translate: -50% 0; rotate: 2deg; white-space: nowrap; }
-.cook-stars { position: absolute; width: clamp(36px, 20cqw, 80px); bottom: 5cqh; right: 12%; opacity: .7; animation: drift 9s ease-in-out infinite; }
-.cook-book .page-sprig { bottom: 1cqh; opacity: .7; }
+.n-left { bottom: 2cqh; left: 50%; translate: -50% 0; rotate: -3deg; }
+.n-right { top: 3cqh; left: 50%; translate: -50% 0; rotate: 2deg; white-space: nowrap; }
 @media (min-width: 900px) {
-  .sticker.wide { display: block; }
-  .cook-book .kitchen-title { top: 5cqh; text-align: left; padding-left: 9%; }
-  .hob-wrap { top: 55cqh; width: min(78cqw, 72cqh * 150 / 330); }
-  .n-left { left: auto; right: 5%; bottom: 12cqh; translate: none; }
-  .cook-book .page-sprig { right: auto; width: 34%; bottom: 3cqh; }
+  /* the whole four-plate stove on the left page: Main top left, Appetizer bottom right */
+  .hob-wrap { top: 52cqh; width: min(92cqw, 80cqh * 300 / 330); aspect-ratio: 300 / 330; }
+  .hob-wrap .stove-body { display: block; }
+  .hob-wrap .hob { display: none; }
+  .hob-wrap .burner { width: 44%; }
+  .hob-wrap .burner.main { left: 26.7%; top: 27.9%; }
+  .hob-wrap .burner.appetizer { left: 73.3%; top: 67.3%; }
+  .cook-book .tag { font-size: 1.1rem; }
+  .s-chili { top: 2cqh; right: 8%; }
+  .s-lemon { bottom: auto; right: auto; top: 1cqh; left: 6%; }
+  .n-left { left: 6%; translate: none; bottom: 3cqh; }
+  /* desserts across the top of the table, drinks across the bottom */
+  .sweet-table { inset: 10cqh 4% 4cqh; }
+  .piece.bowl { width: auto; height: 94%; left: 2%; top: 3%; }
+  .piece.mixer { width: auto; height: 70%; left: auto; right: 6%; top: 6%; bottom: auto; }
+  .piece.jar { width: auto; height: 94%; left: auto; right: 2%; top: 3%; }
+  .piece.dispenser { width: auto; height: 62%; right: auto; left: 3%; top: 2%; bottom: auto; }
+  .piece.cups { width: auto; height: 28%; left: 3%; bottom: 3%; }
+  .sweet-table .station.dessert .tag { left: auto; right: 6%; bottom: 6%; translate: none; }
+  .sweet-table .station.drinks .tag { left: 34%; bottom: 8%; translate: none; }
 }
 .glow { opacity: .55; animation: glow 3.4s ease-in-out infinite alternate; }
 .burner { position: absolute; width: 44%; translate: -50% -50%; color: var(--ink); text-decoration: none; }
@@ -426,12 +459,12 @@ h1, h2 { font-weight: 400; }
 .burner.appetizer { left: 73.3%; top: 67.3%; }
 .burner .ware { display: block; filter: drop-shadow(0 10px 7px #0000005c); transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); }
 .burner:hover .ware, .burner:focus-visible .ware { transform: scale(1.06) rotate(-3deg); }
-.burner .tag {
+.burner .tag, .station .tag {
   position: absolute; left: 50%; bottom: -14%; translate: -50% 0; rotate: -3deg; padding: .15rem .7rem .2rem;
   background: #f1e3c1; font: 700 clamp(.85rem, 3.4vw, 1.1rem)/1.1 var(--hand); text-align: center; white-space: nowrap;
   mask: var(--zigzag); box-shadow: 0 1px 2px #0003;
 }
-.burner .tag small { display: block; font: .62rem var(--type); color: var(--pencil); }
+.burner .tag small, .station .tag small { display: block; font: .62rem var(--type); color: var(--pencil); }
 .burner:nth-of-type(2n) .tag { rotate: 2deg; }
 .cookware .steam .k { stroke: #ffffffd9; stroke-width: 2.2px; }
 .steam { animation: steam 3.2s ease-out infinite; }

@@ -103,6 +103,46 @@ export const hob = svg('0 0 150 330', `
     ${[92, 222].map((y) => `<circle cx="75" cy="${y}" r="56"/><circle cx="75" cy="${y}" r="40" stroke-dasharray="7 5"/><circle cx="75" cy="${y}" r="22"/>`).join('')}
     ${[50, 100].map((x, i) => `<circle cx="${x}" cy="308" r="9"/><path d="M${x} 308l${[4, -5][i]} -8"/>`).join('')}`)}`, 'hob');
 
+// ---------- the sweet table, seen from above (right page of the kitchen) ----------
+// Drawn in one 200x240 frame; each piece gets its own viewBox so the page can lay them out per screen size.
+const piece = (vb, body, ratio = 'xMidYMid meet') => `<svg class="art piece-art" viewBox="${vb}" preserveAspectRatio="${ratio}" aria-hidden="true" focusable="false">${body}</svg>`;
+const D_MESS = `<g class="mess">${w(`<path d="M18 40c20-22 70-30 110-14 30 12 44 40 30 64-10 18-4 36-26 46-30 14-86 8-108-14-20-20-26-58-6-82z" fill="#fbf8f0" opacity=".9"/>
+    <path d="M14 168c10-8 30-6 36 4 4 8-10 14-22 12s-20-8-14-16z" fill="#fbf8f0" opacity=".85"/>
+    <circle cx="150" cy="40" r="7" fill="#f1dcb0"/><circle cx="160" cy="54" r="4" fill="#f1dcb0"/><path d="M40 150c6 4 10 12 4 16-4 2-8-6-4-16z" fill="#f1dcb0"/>
+    ${[[30, 120], [44, 132], [150, 110], [176, 86], [24, 206], [60, 222], [118, 150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="${C.cocoa}"/>`).join('')}
+    ${[[52, 30, 20], [170, 130, -30], [100, 160, 60], [34, 96, -50], [140, 20, 10]].map(([x, y, r], i) => `<rect x="${x}" y="${y}" width="9" height="3" rx="1.5" transform="rotate(${r} ${x} ${y})" fill="${[C.rose, C.sky, C.butter, C.sage, C.peach][i]}"/>`).join('')}`)}
+    ${k(`<path d="M20 196c4-10 18-12 22-2-6 6-16 8-22 2zM30 210c6-6 18-4 20 4-8 4-16 2-20-4z"/>`)}</g>`;
+const D_BOWL = `<g class="item bowl">${w(`<circle cx="84" cy="88" r="62" fill="${C.steel}"/><circle cx="84" cy="88" r="52" fill="#f1dcb0"/><path d="M52 78c10-14 34-18 52-6s16 30 0 34-30-4-26-16" fill="#e8c890"/>`)}
+    ${k(`<circle cx="84" cy="88" r="62"/><circle cx="84" cy="88" r="52"/><path d="M52 78c10-14 34-18 52-6s16 30 0 34-30-4-26-16" opacity=".6"/>`)}</g>`;
+const D_WHISK = `<g class="item whisk">${w(`<path d="M104 70l74-52 6 8-74 52z" fill="${C.brown}"/>`)}
+    ${k(`<path d="M104 70l74-52 6 8-74 52z"/>${[0, 1, 2, 3].map((i) => `<ellipse cx="88" cy="88" rx="${30 - i * 5}" ry="${8 + i * 3}" transform="rotate(-36 88 88)"/>`).join('')}`)}</g>`;
+const D_MIXER = `<g class="item mixer">${w(`<rect x="116" y="150" width="70" height="80" rx="16" fill="#a9d3c4"/><circle cx="151" cy="200" r="24" fill="${C.steel}"/><rect x="134" y="152" width="34" height="58" rx="14" fill="#8cc0ae"/>`)}
+    ${k(`<rect x="116" y="150" width="70" height="80" rx="16"/><circle cx="151" cy="200" r="24"/><rect x="134" y="152" width="34" height="58" rx="14"/><circle cx="151" cy="168" r="5"/><path d="M178 160l6-4" />`)}</g>`;
+const K_MESS = `<g class="mess">${w(`<circle cx="166" cy="40" r="16" fill="${C.sky}" opacity=".35"/><circle cx="26" cy="200" r="12" fill="${C.peach}" opacity=".3"/>`)}</g>`;
+const K_JAR = `<g class="item jar">${w(`<circle cx="78" cy="96" r="66" fill="#dceff3"/><circle cx="78" cy="96" r="56" fill="${C.peach}"/>
+    ${[[56, 74], [94, 66], [60, 116], [100, 112]].map(([x, y]) => `<rect x="${x}" y="${y}" width="16" height="16" rx="4" fill="#ffffffb3"/>`).join('')}
+    ${[[78, 92], [42, 96]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="${C.butter}"/>`).join('')}
+    <path d="M104 132c6-8 16-8 20-4-6 6-14 8-20 4z" fill="${C.leaf}"/>`)}
+    ${k(`<circle cx="78" cy="96" r="66"/><circle cx="78" cy="96" r="56"/>${[[56, 74], [94, 66], [60, 116], [100, 112]].map(([x, y]) => `<rect x="${x}" y="${y}" width="16" height="16" rx="4"/>`).join('')}
+      ${[[78, 92], [42, 96]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10"/><path d="M${x - 10} ${y}h20M${x} ${y - 10}v20"/>`).join('')}`)}
+    <g class="bubbles">${w([[66, 100], [88, 120], [50, 84], [110, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff"/>`).join(''))}</g></g>`;
+const K_LADLE = `<g class="item ladle">${w(`<path d="M112 60l66-44 5 7-66 44z" fill="${C.steel}"/><circle cx="104" cy="70" r="14" fill="${C.steel}"/>`)}${k(`<path d="M112 60l66-44 5 7-66 44z"/><circle cx="104" cy="70" r="14"/>`)}</g>`;
+const K_DISPENSER = `<g class="item dispenser">${w(`<rect x="110" y="146" width="82" height="88" rx="12" fill="#d8574a"/><circle cx="132" cy="170" r="15" fill="${C.apricot}"/><circle cx="170" cy="170" r="15" fill="${C.sky}"/><rect x="118" y="200" width="66" height="26" rx="5" fill="#b5463b"/>`)}
+    ${k(`<rect x="110" y="146" width="82" height="88" rx="12"/><circle cx="132" cy="170" r="15"/><circle cx="170" cy="170" r="15"/><rect x="118" y="200" width="66" height="26" rx="5"/><path d="M124 206h54M124 213h54M124 220h54" opacity=".6"/>`)}</g>`;
+const K_CUPS = `<g class="item cups">${w(`<circle cx="36" cy="196" r="18" fill="${C.white}"/><circle cx="36" cy="196" r="13" fill="${C.apricot}"/><circle cx="76" cy="214" r="15" fill="${C.white}"/><circle cx="76" cy="214" r="10" fill="${C.sky}"/>`)}
+    ${k(`<circle cx="36" cy="196" r="18"/><circle cx="36" cy="196" r="13"/><circle cx="76" cy="214" r="15"/><circle cx="76" cy="214" r="10"/><path d="M46 180l10-18"/>`)}</g>`;
+export const sweets = {
+  mess: piece('0 0 200 240', D_MESS, 'none'),
+  bowl: piece('16 18 176 136', D_BOWL + D_WHISK),
+  mixer: piece('112 146 78 88', D_MIXER),
+};
+export const sips = {
+  mess: piece('0 0 200 240', K_MESS, 'none'),
+  jar: piece('8 14 180 152', K_JAR + K_LADLE),
+  dispenser: piece('106 142 90 96', K_DISPENSER),
+  cups: piece('14 176 82 56', K_CUPS),
+};
+
 export const bigPot = svg('0 0 140 140', `
   ${w(`<circle cx="70" cy="70" r="54" fill="${C.steel}"/><rect x="2" y="62" width="18" height="16" rx="4" fill="${C.iron}"/><rect x="120" y="62" width="18" height="16" rx="4" fill="${C.iron}"/>
     <circle cx="70" cy="70" r="45" fill="#c9502f"/>
@@ -111,23 +151,6 @@ export const bigPot = svg('0 0 140 140', `
   ${k(`<circle cx="70" cy="70" r="54"/><circle cx="70" cy="70" r="45"/><path d="M16 62H4v16h12M124 62h12v16h-12"/>
     ${[[54, 56], [84, 60], [66, 84], [92, 86], [46, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9"/>`).join('')}`)}
   <g class="steam">${k(`<path d="M50 60c-8-8 8-14 0-24"/><path d="M72 54c-8-8 8-14 0-24"/><path d="M92 62c-8-8 8-14 0-24"/>`)}</g>`, 'cookware');
-
-export const bakingTray = svg('0 0 150 120', `
-  ${w(`<rect x="6" y="10" width="138" height="100" rx="8" fill="${C.steel}"/><rect x="16" y="20" width="118" height="80" fill="#f3e6c6"/>
-    ${[0, 1, 2].flatMap((c) => [0, 1].map((r) => `<rect x="${22 + c * 38}" y="${26 + r * 36}" width="32" height="30" rx="2" fill="${C.cocoa}"/>`)).join('')}`)}
-  ${k(`<rect x="6" y="10" width="138" height="100" rx="8"/><rect x="16" y="20" width="118" height="80"/>
-    ${[0, 1, 2].flatMap((c) => [0, 1].map((r) => `<rect x="${22 + c * 38}" y="${26 + r * 36}" width="32" height="30" rx="2"/><path d="M${28 + c * 38} ${36 + r * 36}l8 4 6-3 10 5" opacity=".6"/>`)).join('')}`)}
-  <g class="steam soft">${k(`<path d="M50 34c-6-6 6-10 0-18"/><path d="M100 70c-6-6 6-10 0-18"/>`)}</g>`, 'cookware');
-
-export const drinkCups = svg('0 0 150 120', `
-  ${w(`<circle cx="48" cy="66" r="34" fill="#f4eee4"/><circle cx="48" cy="66" r="22" fill="${C.white}"/><circle cx="48" cy="66" r="18" fill="#b8763d"/>
-    <path d="M70 60h12v12H70" fill="${C.white}"/><circle cx="104" cy="48" r="26" fill="#f7c9d1"/>
-    <rect x="92" y="36" width="12" height="12" rx="2" fill="#e6f4fb" transform="rotate(12 98 42)"/><rect x="106" y="50" width="12" height="12" rx="2" fill="#e6f4fb" transform="rotate(-10 112 56)"/>`)}
-  ${k(`<circle cx="48" cy="66" r="34"/><circle cx="48" cy="66" r="22"/><circle cx="48" cy="66" r="18"/><path d="M70 60h12v12H70"/>
-    <path d="M40 62c4-6 12-2 10 4s-10 4-6-2" opacity=".7"/><circle cx="104" cy="48" r="26"/><circle cx="104" cy="48" r="22"/>
-    <rect x="92" y="36" width="12" height="12" rx="2" transform="rotate(12 98 42)"/><rect x="106" y="50" width="12" height="12" rx="2" transform="rotate(-10 112 56)"/>
-    <path d="M104 48l30-34" style="stroke-width:4px"/>`)}
-  <g class="steam">${k(`<path d="M42 58c-6-6 6-10 0-18"/><path d="M56 60c-6-6 6-10 0-18"/>`)}</g>`, 'cookware');
 
 export const oilPan = svg('0 0 150 120', `
   ${w(`<rect x="98" y="54" width="50" height="12" rx="6" fill="#7a5034"/><circle cx="60" cy="60" r="50" fill="${C.iron}"/><circle cx="60" cy="60" r="42" fill="#e2b14c"/>
