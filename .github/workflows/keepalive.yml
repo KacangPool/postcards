@@ -1,0 +1,30 @@
+# Free Supabase projects pause after ~1 week without activity, and GitHub disables
+# scheduled workflows after 60 days without repo activity. This job prevents both.
+name: keep-alive
+on:
+  schedule:
+    - cron: '0 6 */3 * *' # every 3 days
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping Supabase
+        run: |
+          URL=$(grep -oP "SUPABASE_URL = '\K[^']+" config.js)
+          KEY=$(grep -oP "SUPABASE_ANON_KEY = '\K[^']+" config.js)
+          # Logged-out requests get 401 "permission denied" from Postgres, which still counts as database activity.
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/recipients?select=id&limit=1" -H "apikey: $KEY")
+          echo "Supabase answered $CODE"
+          [ "$CODE" = 200 ] || [ "$CODE" = 401 ]
+      - name: Keep the schedule enabled
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 50 * 86400 )) ]; then
+            git config user.name keepalive-bot
+            git config user.email keepalive-bot@users.noreply.github.com
+            git commit --allow-empty -m "keep-alive"
+            git push
+          fi
