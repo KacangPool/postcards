@@ -49,3 +49,73 @@ export function stats(cards) {
     max: Math.max(...days),
   };
 }
+
+// Which drawing an ingredient line gets on the kitchen table. Order matters: the first rule that
+// matches wins, so "coconut milk" is a coconut and "chicken stock" is a broth, not a chicken.
+// English and Malay words, because the recipes are written in both.
+const INGREDIENT_RULES = [
+  ['broth', /stock|broth|kuah|\bsup\b|soup/],
+  ['garlic', /garlic|bawang putih/],
+  ['coconut', /coconut|santan|kelapa/],
+  ['soy', /soy|kicap|oyster sauce|fish sauce/],
+  ['sauce', /sauce|ketchup|\bsos\b|sambal|paste/],
+  ['spiceRed', /chill?i powder|paprika|cili kering|cayenne/],
+  ['spiceYellow', /turmeric|kunyit/],
+  ['spiceBrown', /curry|cumin|jintan|coriander powder|ketumbar|garam masala|spice|rempah|star anise|clove|cardamom|nutmeg|bunga lawang/],
+  ['pepper', /pepper|\blada\b/],
+  ['flour', /flour|tepung|corn ?starch/],
+  ['powder', /baking powder|baking soda|bicarbonate|yeast|gelatin|\bagar/],
+  ['salt', /\bsalt|garam/],
+  ['sugar', /sugar|\bgula|syrup|sirap/],
+  ['can', /condensed|evaporated|susu pekat|carnation/],
+  ['nuts', /peanut|\bnuts?\b|kacang|almond|cashew|walnut/],
+  ['butter', /butter|mentega|margarine|ghee/],
+  ['milk', /milk|susu|cream|krim|yogh?urt/],
+  ['cheese', /cheese|keju/],
+  ['egg', /\beggs?\b|telur/],
+  ['chocolate', /chocolate|cocoa|coklat|koko/],
+  ['vanilla', /vanilla/],
+  ['cinnamon', /cinnamon|kayu manis/],
+  ['honey', /honey|madu/],
+  ['oil', /\boil|minyak/],
+  ['rice', /rice|beras|\bnasi\b/],
+  ['noodles', /noodle|\bmee\b|\bmi\b|pasta|spaghetti|bihun|kuey ?teow/],
+  ['bread', /bread|roti|\bbuns?\b/],
+  ['chicken', /chicken|\bayam\b/],
+  ['meat', /beef|daging|lamb|mutton|kambing|\bmeat|mince/],
+  ['prawn', /prawn|shrimp|udang/],
+  ['anchovy', /anchov|ikan bilis/],
+  ['fish', /fish|\bikan\b|salmon|tuna|mackerel/],
+  ['tofu', /tofu|tauhu|tempeh/],
+  ['springOnion', /spring onion|scallion|daun bawang|green onion|chives/],
+  ['lemongrass', /lemongrass|serai/],
+  ['pandan', /pandan/],
+  ['herbs', /\bleaf|leaves|\bdaun|mint|basil|coriander|cilantro|parsley|herb|kesum|dill/],
+  ['ginger', /ginger|halia|galangal|lengkuas/],
+  ['onion', /onion|shallot|bawang/],
+  ['chili', /chill?i|\bcili|cabai|cabe/],
+  ['tomato', /tomato/],
+  ['lime', /\blime|limau|calamansi|kalamansi/],
+  ['lemon', /lemon/],
+  ['cucumber', /cucumber|timun/],
+  ['carrot', /carrot|lobak merah/],
+  ['potato', /potato|kentang/],
+  ['berry', /strawberr|berry|berries/],
+  ['banana', /banana|pisang/],
+  ['ice', /\bice\b|\bais\b/],
+  ['tea', /\btea\b|\bteh\b/],
+  ['coffee', /coffee|kopi|espresso/],
+  ['water', /water|\bair\b/],
+];
+
+export function ingredientKind(text) {
+  const t = String(text).toLowerCase();
+  return INGREDIENT_RULES.find(([, re]) => re.test(t))?.[0] ?? 'jar';
+}
+
+// Stable small number from an id, so a journal entry keeps the same layout and tape every visit.
+export function pick(id, n) {
+  let h = 0;
+  for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % n;
+}

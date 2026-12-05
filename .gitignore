@@ -1,2 +1,4 @@
 .claude/
 .impeccable/
+_mock*
+_sheet.html

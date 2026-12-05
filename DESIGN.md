@@ -1,0 +1,203 @@
+---
+name: Postcard & Recipe Diary
+description: A magical personal diary on a walnut desk, holding postcards home and a kitchen of recipes.
+colors:
+  ink: "#3a2e28"
+  pencil: "#6b5d53"
+  paper: "#fbf5e8"
+  rule: "#ddd0b8"
+  desk-walnut: "#3a271c"
+  cloth: "#2f4a3a"
+  cloth-deep: "#1f3428"
+  brass: "#c9a45c"
+  seal: "#9e2f2a"
+  peach: "#f2a582"
+  sage: "#a3c492"
+  sky: "#9fcbe3"
+  butter: "#f4d77b"
+  onway: "#2c6a8e"
+  arrived: "#3b7442"
+  lost: "#ab3328"
+typography:
+  display:
+    fontFamily: "Homemade Apple, Segoe Script, cursive"
+    fontSize: "clamp(1.4rem, 6vw, 2.6rem)"
+    fontWeight: 400
+    lineHeight: 1.6
+  title:
+    fontFamily: "Kalam, Segoe Print, Bradley Hand, cursive"
+    fontSize: "1.2rem"
+    fontWeight: 700
+  body:
+    fontFamily: "Kalam, Segoe Print, Bradley Hand, cursive"
+    fontSize: "1.075rem"
+    fontWeight: 400
+    lineHeight: 1.45
+  label:
+    fontFamily: "Special Elite, Courier New, monospace"
+    fontSize: "0.74rem"
+    fontWeight: 400
+    letterSpacing: "0.07em"
+rounded:
+  page: "3px"
+  fore-edge: "10px"
+  cover: "14px"
+spacing:
+  tap: "44px"
+  flow-x: "1.05rem"
+  entry-gap: "1.6rem"
+components:
+  seal:
+    backgroundColor: "{colors.seal}"
+    textColor: "#f6cdbf"
+    size: "66px"
+  button-primary:
+    backgroundColor: "{colors.seal}"
+    textColor: "#fff5ee"
+    height: "{spacing.tap}"
+    padding: "0.4rem 1rem"
+  button-paper:
+    backgroundColor: "#fffdf7"
+    textColor: "{colors.ink}"
+    height: "{spacing.tap}"
+  input-line:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "0"
+  ingredient-label:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    width: "88px"
+  ingredient-label-active:
+    backgroundColor: "{colors.butter}"
+---
+
+# Design System: Postcard & Recipe Diary
+
+## Overview
+
+**Creative North Star: "The Book on the Desk"**
+
+The app is one physical diary lying on dark walnut: green bookcloth with brass, warm grained paper inside, and scrapbook collage (washi tape, paper clips, postmarks, stamps) used sparingly. Navigation is the book itself: the lock opens the cover, a 3D page turn moves between the Recipes (left) and Postcards (right) pages, and the kitchen is reached through a stove of four burners that lead to four table tops.
+
+Every illustration is inline SVG drawn in code (art.js) in a single hand-inked watercolour style; no raster artwork ships beyond the PWA icons, so there is no raster provenance to record. Data stays plain inside the charm: journal entries, the recipe book and the forms are quick to read and edit on a phone.
+
+**Key Characteristics:**
+- Materials, not panels: walnut, bookcloth, laid paper, kraft, washi, wax.
+- One pen: sepia ink lines at one width through the `#ink` wobble filter; colour comes as watercolour washes through `#wash`.
+- Three written voices: handwriting, typewriter, cursive.
+- Gentle, lively motion that disappears entirely under reduced motion.
+
+## Colors
+
+Warm sepia neutrals on paper, a deep green-and-brass binding, one wax-red accent, and five light watercolour washes.
+
+### Primary
+- **Wax Seal Red** (seal): the only action colour. The add seal, primary dialog buttons, the bookmark ribbon, focus outlines and `accent-color`.
+
+### Secondary
+- **Bottle-Green Bookcloth** (cloth, cloth-deep): the cover and the binding that frames every open spread.
+- **Cover Brass** (brass): corners, lock, nameplate rim, cover tooling, seigaiha tape.
+
+### Tertiary
+- **Watercolour Washes** (peach, sage, sky, butter): illustration fills, washi tape, wavy underlines (peach), highlighter and selection (butter).
+- **Postmark Inks** (onway, arrived, lost): only on the round postmark that states a postcard's journey.
+
+### Neutral
+- **Sepia Ink** (ink): text and every drawn line.
+- **Pencil** (pencil): secondary text, dates, captions, quiet links.
+- **Laid Paper** (paper): every page, label, dialog and form.
+- **Ruled Line** (rule): notebook rules, dashed dividers.
+- **Walnut Desk** (desk-walnut): the ground behind the book.
+
+### Named Rules
+**The One Wax Rule.** Seal red marks the thing you do (add, save, open, the ribbon), never decoration.
+**The Washes Are Light Rule.** Peach, sage, sky and butter are fills and highlights; text is always ink or pencil on paper.
+
+## Typography
+
+**Display Font:** Homemade Apple (with Segoe Script)
+**Body Font:** Kalam (with Segoe Print, Bradley Hand)
+**Label/Mono Font:** Special Elite (with Courier New)
+
+**Character:** The owner's handwriting carries content, a typewriter stamps facts, and a looping cursive titles chapters. All three are self-hosted woff2 in fonts/.
+
+### Hierarchy
+- **Display** (Homemade Apple 400, clamp(1.4rem, 6vw, 2.6rem), 1.6): cover title, page labels "Recipes"/"Postcards", journal title, kitchen title, recipe book title, dialog titles. Tilted 1.5 to 5 degrees.
+- **Title** (Kalam 700, 1.1 to 1.3rem): chapter headings with a peach wavy underline, recipe section heads, dish-tree nodes, burner tags.
+- **Body** (Kalam 400, 1.075rem, 1.45): notes, names, ingredients, every input value.
+- **Label** (Special Elite 400, 0.62 to 0.85rem, 0.04 to 0.14em, uppercase on form labels): dates, datelines, postmarks, stamp text, nameplate and form labels, counts.
+
+### Named Rules
+**The Three Voices Rule.** Handwriting for what the owner wrote, typewriter for dates and facts, cursive only for titles. Never cursive for data or inputs.
+
+## Layout
+
+Phone first. The signed-out cover is centred and sized to fit about 80dvh (width min(88vw, 420px, 80dvh at 3:4.15)). The open spread is two equal pages, min(96vw, 1060px) by min(82dvh, 740px), each a size container. The postcards journal is one page on phones and a two-column, two-page spread at 900px and up (120px gutter with a centre crease). Journal entries rotate through four asymmetric layouts (photo left, photo right, full-width offset, photo right with tall margin) so consecutive pages never repeat. The stove is sized to the first screen (min(94vw, 560px, (100dvh - 12rem) at 300:330)). On a kitchen table the recipe book is centred; on phones the dish index fills the table (min 55dvh) and a dish's ingredients run in one scrolling row along the table edge, on desktop they lie scattered in two columns either side of the book (200px | book | 200px). Touch targets are at least 44px; the seal and dialog actions respect safe-area insets. Breakpoints: 640px (form grid), 900px (spreads and table layout).
+
+## Elevation & Depth
+
+Depth is physical: objects lying on objects. Soft drop shadows lift paper off the desk, stacked 1 to 3px offset bands in paper tones show page edges, and inset gradients shade the gutter. There are no hard dark offset shadows.
+
+### Shadow Vocabulary
+- **Lying on the desk** (`0 22px 34px -12px #000b`): books, recipe book, cover.
+- **Page stack** (`3px 3px 0 #ece2cd, 6px 6px 0 #e0d4bb`): the visible edge of the pages under a page.
+- **Gutter** (`inset 26px 0 26px -18px #5a3e2a70`): the inner edge of each page.
+- **Pasted item** (`0 8px 14px -8px #3a2e2899`): photos, stickies, snapshots on a page.
+- **Prop on the table** (`drop-shadow(0 8px 6px #0000004d)`): SVG props, cookware, ingredients.
+
+### Named Rules
+**The Paper Edge Rule.** Offset bands are only ever paper tones under a page, never ink-dark.
+
+## Shapes
+
+Paper is nearly square (3px), the fore-edge is rounded (10px), the cover softer still (5px 14px 14px 5px). Collage shapes come from masks: zigzag-torn ends on washi tape and tags, perforated edges on stamps, a grunge mask on postmarks, a notched ribbon. Hand-drawn controls use uneven radii (dialog buttons `255px 15px 225px 15px / 15px 225px 15px 255px`, the seal `47% 53% 50% 50% / 52% 46% 54% 48%`). The nameplate is a true oval (`50% / 42%`). Inputs have no box, only an underline.
+
+## Components
+
+### Closed book (sign in)
+Green cloth cover with grain and weave, brass corners, a tooled brass inner border and the cursive title in brass. An oval brass-rimmed paper nameplate holds the Name and Code lines. A leather strap crosses the fore-edge with the brass lock on it; the lock is the submit button, labelled "Open". Wrong code shakes the lock; success springs the shackle, slides the strap away and swings the cover open (rotateY -165deg).
+
+### Spread
+Two paper pages inside a cloth-deep binding, typewriter dateline at the top. The red ribbon bookmark at the bottom edge signs out.
+
+### Portal stamps
+Left page: the steaming-pot stamp top-right, a hand-drawn arrow curving to the left edge, cursive "Recipes". Right page: the postage stamp lower-left, an arrow to the right edge, cursive "Postcards", a faint postmark and airmail tape. Stamps are perforated white paper that sway gently and lift 6px on hover or focus. Tapping turns the page toward that side.
+
+### Journal entries
+A paper snap (7px white border, tilted by `--tilt`) with an optional second photo tucked over its corner, handwritten "to" line, note, typewriter dates and a round postmark (On its way / Arrived with days travelled / Lost as a rectangular stamp). Washi tape or a paper clip pins each entry; small margin doodles drift. The whole entry is one button that opens it for editing. Chapters per month carry a peach wavy underline; a butter sticky note shows the count.
+
+### Stove and burners
+A top-down stove with four burners at fixed positions (Main pot, Dessert tray, Drinks cups, Appetizer oil pan), a glowing ring, rising steam and bubbles. Each burner carries a torn kraft tag (Kalam 700 name, typewriter count). Hover or focus lifts and tilts the cookware.
+
+### Tables
+Each category is its own top-view surface: butcher block (Main), marble with flour (Dessert), mint café tile (Drinks), rattan with banana leaf (Appetizer), each with its own oversized props bleeding off the edges. A taped paper title names the table.
+
+### Recipe book
+A single paper page bound in brown leather on its left edge with a pink margin line. The index lists dishes with photo thumbnails, dot leaders and part counts. A dish shows its photo, a cookbook dish tree (the dish as a typewriter root, one inked branch per part, each part a highlighted handwritten node) and per-part tabular recipes: a pencil-ruled table with solid ink border, dashed inner rules, ingredients as rows and actions as merged columns. Ingredients around the book and table rows highlight each other in butter.
+
+### Dialogs
+The back of a postcard or a notebook page: paper with grain, cursive title, typewriter uppercase labels, underline-only inputs in Kalam with a butter focus line, ruled textareas, a sticky action bar with a dashed top rule. Buttons: seal red primary, paper secondary, wavy-underlined red text for delete. Photo slots are dashed pick areas that become framed snapshots. Recipe parts are index cards with hand-drawn step numbers.
+
+### Seal
+The fixed add button: a 66px irregular wax disc in seal red with an inner ring and a plus. Tilts on hover, presses on active. One per screen, bottom right.
+
+### Motion
+Paper settles with a slight overshoot (`cubic-bezier(.3, 1.5, .5, 1)` on hovers and ingredients); turns use `cubic-bezier(.5, .05, .25, 1)` (cover 950ms, page turn 750ms, opening spread 1100ms); default entrances are 600ms `cubic-bezier(.2, .7, .2, 1)` with entries staggered 70ms. Idle loops are slow and small: stamp sway 7s, doodle drift 8 to 10s, steam 3.2 to 4.4s, burner glow 3.4s. Arrows draw themselves once. Under `prefers-reduced-motion: reduce` every CSS animation and transition is removed and the JS `play`/`wait` helpers resolve instantly, so every scene appears complete and still.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** draw new illustrations as inline SVG with `.k` ink strokes (1.6px, non-scaling, `#ink` filter) and `.w` watercolour fills (`#wash` filter).
+- **Do** pin new paper items with washi tape (`.t0` to `.t4`) or a paper clip, and tilt them a few degrees.
+- **Do** keep every input in Kalam on an underline, with typewriter uppercase labels.
+- **Do** keep tap targets at 44px or more and keep save, edit and delete visible as plain controls.
+- **Do** route every animation through `play`/`wait` or CSS so reduced motion stills it.
+
+### Don't:
+- **Don't** add a header bar, tab bar or a list of flat cards; navigation is the book, stove and pages.
+- **Don't** use seal red for decoration or the watercolour washes for text.
+- **Don't** use cursive (Homemade Apple) for dates, names, ingredients or inputs.
+- **Don't** ship raster illustrations or invented sample photos; art is code.
+- **Don't** use dark hard offset shadows; edges are paper-toned bands, depth is soft.

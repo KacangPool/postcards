@@ -56,3 +56,22 @@ test('stats ignores cards without both dates', () => {
   assert.equal(stats([{ sent_on: '2026-03-01' }]), null);
   assert.equal(transitDays({ received_on: '2026-03-01' }), null);
 });
+
+test('ingredients get the right drawing, first rule wins', async () => {
+  const { ingredientKind } = await import('./logic.js');
+  const cases = {
+    '400 ml coconut milk': 'coconut', 'chicken stock': 'broth', 'whole chicken': 'chicken',
+    '2 tbsp soy sauce': 'soy', 'chili sauce': 'sauce', 'blended chili': 'chili', '1 tsp chilli powder': 'spiceRed',
+    'rice flour': 'flour', '2 cups rice': 'rice', '3 cloves garlic': 'garlic', 'bawang putih': 'garlic',
+    'spring onion': 'springOnion', '5 shallots': 'onion', 'lemongrass': 'lemongrass', 'lemon juice': 'lemon',
+    '2 eggs': 'egg', 'eggplant': 'jar', '125 g butter': 'butter', 'peanut butter': 'nuts', '60 g cocoa': 'chocolate',
+    'pinch of salt': 'salt', 'ice cubes': 'ice', 'rice vinegar': 'rice', 'something else': 'jar',
+  };
+  for (const [text, kind] of Object.entries(cases)) assert.equal(ingredientKind(text), kind, text);
+});
+
+test('pick is stable and in range', async () => {
+  const { pick } = await import('./logic.js');
+  assert.equal(pick('abc', 5), pick('abc', 5));
+  for (const id of ['a', 'b', 'c1', 'uuid-1234']) assert.ok(pick(id, 4) >= 0 && pick(id, 4) < 4);
+});

@@ -23,22 +23,20 @@ Runs on phone and PC as an installed web app. Data and photos live in your priva
 - **PC:** open the URL in Chrome or Edge → click the install icon at the right of the address bar.
 
 ## Using it
-- **+** adds a postcard. "+ New person…" in the *To* list adds a recipient.
-- Tap a postcard to edit it, add the arrival date and your mom's photo, or delete it.
-- The *Everyone* menu filters to one person (their timeline + their own average).
-- Groups: *On the way* (day count), *Written, not sent yet*, *Lost?* (sent > 60 days, no arrival), *Arrived*.
+The app is a diary. Write your email on the **Name** line and your password on the **Code** line, then turn the lock: the book opens.
 
-## Recipes (v2)
-One-time: run `schema-recipes.sql` in the Supabase SQL Editor (same way as `schema.sql`).
-
-- **Recipes** tab → Main / Dessert / Drinks / Appetizer → **+** adds a recipe in that category.
-- A recipe has one or more **parts** (Nasi Ayam: chicken, rice, soup, chili sauce, ginger sauce, veggies). A simple dish has one part.
-- Each part is a list of **steps**: what you do + the ingredients you add in that step (amount optional).
-  Steps without ingredients at the start ("Preheat oven") appear above the table.
-- The recipe page shows the dish tree (dish → parts) and, per part, a table in the style of the tabular brownie recipe.
+- **Opening spread:** tap the pot stamp (left page) for Recipes, or the flower stamp (right page) for Postcards. The page turns that way. **Close the diary** (red ribbon) signs out.
+- **Postcards:** each card is a journal entry. The **red seal** writes a new one; "+ someone new…" in the *To* list adds a person. Tap an entry to edit it, add the arrival date and mom's photo, or **Tear out** (delete) it.
+  - The *for everyone* line filters to one person (their entries and their own average).
+  - Groups: *still travelling* (day count), *waiting to be posted*, *lost on the way?* (sent > 60 days, no arrival), *safely home*.
+- **Recipes:** the stove has four hot plates: big pot = Main, baking tray = Dessert, cups = Drinks, oil pan = Appetizer. Each leads to its own kitchen table.
+  - On a table, the **red seal** adds a recipe there. Open one: the recipe book lies in the middle and its ingredients around it. Tap an ingredient to highlight it in the recipe table, or tap a row in the table to see the ingredient.
+  - One-time: run `schema-recipes.sql` in the Supabase SQL Editor (same way as `schema.sql`).
+  - A recipe has one or more **parts** (Nasi Ayam: chicken, rice, soup, chili sauce, ginger sauce, veggies). Each part is a list of **steps**: what you do plus the ingredients you add (amount optional). Steps without ingredients at the start ("Preheat oven") appear above the table.
+- Phone settings "Remove animations" gives a calm version without page turns or moving drawings.
 
 ## Backup
 Supabase dashboard → **Table Editor** → `postcards` → **Export to CSV**. Photos: **Storage → photos**.
 
 ## Tests
-`node --test` (date and stats logic in `logic.js`).
+`node --test` (date, stats and ingredient-drawing logic in `logic.js`).

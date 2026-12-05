@@ -1,7 +1,20 @@
-import { db, $, esc, upload, removeFiles, signedUrls, icon } from './shared.js';
-import { recipeTable } from './logic.js';
+import { db, $, esc, upload, removeFiles, signedUrls, icon, play, calm } from './shared.js';
+import { recipeTable, ingredientKind, pick } from './logic.js';
+import * as art from './art.js';
 
-const CATEGORIES = { main: 'Main', dessert: 'Dessert', drinks: 'Drinks', appetizer: 'Appetizer' };
+// Each category is a hot plate on the stove and its own kitchen table.
+const CATEGORIES = {
+  main: { label: 'main dish', plural: 'Main dishes', ware: art.bigPot, origin: '27% 30%' },
+  dessert: { label: 'dessert', plural: 'Desserts', ware: art.bakingTray, origin: '73% 30%' },
+  drinks: { label: 'drink', plural: 'Drinks', ware: art.drinkCups, origin: '27% 68%' },
+  appetizer: { label: 'appetizer', plural: 'Appetizers', ware: art.oilPan, origin: '73% 68%' },
+};
+const PROPS = {
+  main: ['board', 'knife'],
+  dessert: ['pin', 'whisk'],
+  drinks: ['coaster', 'lemonSlice', 'coaster'],
+  appetizer: ['bananaLeaf', 'sambal'],
+};
 const main = $('#main');
 const dialog = $('#recipe-dialog');
 const form = $('#recipe-form');
@@ -14,69 +27,152 @@ let draft = null; // recipe open in the editor
 let currentCat = 'main';
 
 const partName = (c, r) => c.name || r.name;
-const thumb = (r) => (urls[r.photo_path] ? `<img src="${esc(urls[r.photo_path])}" alt="">` : `<div class="nothumb">${icon.plate}</div>`);
+const count = (n) => `${n} recipe${n === 1 ? '' : 's'}`;
 
-// view: 'recipes' (home or a category) or 'recipe' (one dish); arg: category key or recipe id
-export async function showRecipes(view, arg) {
+// view: 'recipes' (the stove, or a category's table) or 'recipe' (one dish on its table)
+export async function recipeScene(view, arg) {
   const { data, error } = await db.from('recipes').select().order('name');
   if (error) throw error;
   recipes = data;
   urls = await signedUrls(recipes.map((r) => r.photo_path).filter(Boolean));
   if (view === 'recipe') {
     const r = recipes.find((x) => x.id === arg);
-    if (!r) return (location.hash = '#/recipes');
-    currentCat = r.category;
-    return renderDetail(r);
+    if (r) return tableScene(r.category, r);
   }
-  currentCat = CATEGORIES[arg] ? arg : 'main';
-  return CATEGORIES[arg] ? renderList(arg) : renderHome();
+  if (CATEGORIES[arg]) return tableScene(arg, null);
+  return stoveScene();
 }
 
-function renderHome() {
-  main.innerHTML = `<div class="tiles">${Object.entries(CATEGORIES).map(([k, label]) => {
-    const list = recipes.filter((r) => r.category === k);
-    const photo = urls[list.find((r) => urls[r.photo_path])?.photo_path];
-    return `<a class="tile${photo ? ' has-photo' : ''}" href="#/recipes/${k}">${photo ? `<img src="${esc(photo)}" alt="">` : ''}
-      <b>${label}</b><span>${list.length} recipe${list.length === 1 ? '' : 's'}</span></a>`;
-  }).join('')}</div>`;
+// ---------- the stove: four hot plates, one per category ----------
+
+function stoveScene() {
+  return {
+    html: `
+    <section class="scene kitchen counter">
+      <a class="to-diary" href="#/">${icon.back}back to the diary</a>
+      <h1 class="kitchen-title">What's cooking?</h1>
+      <div class="stove">
+        ${art.stoveBody}
+        ${Object.entries(CATEGORIES).map(([k, c]) => `
+          <a class="burner ${k}" href="#/recipes/${k}">
+            <span class="ware">${c.ware}</span>
+            <span class="tag">${c.plural}<small>${count(recipes.filter((r) => r.category === k).length)}</small></span>
+          </a>`).join('')}
+      </div>
+    </section>`,
+    mount(from) {
+      if (from?.to === 'kitchen') play(main.firstElementChild, [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none' }], { duration: 500 });
+    },
+  };
 }
 
-function renderList(cat) {
-  const list = recipes.filter((r) => r.category === cat);
-  main.innerHTML = `
-    <a class="back" href="#/recipes">${icon.back}All recipes</a>
-    <h2 class="page-title">${CATEGORIES[cat]}</h2>
-    ${list.map((r) => `<a class="card" href="#/recipe/${r.id}">${thumb(r)}
-      <div class="info"><b>${esc(r.name)}</b><span>${r.components.length > 1 ? r.components.map((c) => esc(c.name)).join(' · ') : ''}</span></div>
-    </a>`).join('') || '<p class="msg">No recipes yet. Tap + to add one.</p>'}`;
+// ---------- a kitchen table: the recipe book in the middle, the dish's ingredients around it ----------
+const side = (items, at) => items.length ? `<ul class="ingredients ${at}" aria-label="Ingredients on the table">${items.map((x) => `
+  <li style="--r:${(pick(x.text, 13) - 6) * 1.5}deg"><button class="ing" type="button" data-i="${x.i}" aria-pressed="false">${art.ingredientArt(x.kind)}<span>${esc(x.text)}</span></button></li>`).join('')}</ul>` : '';
+
+// Every distinct ingredient line of a dish, once, with the drawing it gets.
+function gather(r) {
+  const seen = new Map();
+  for (const c of r.components) for (const s of c.steps) for (const t of s.ingredients) {
+    const key = t.trim().toLowerCase();
+    if (key && !seen.has(key)) seen.set(key, { text: t.trim(), kind: ingredientKind(t), i: seen.size });
+  }
+  return seen;
 }
 
-function tableHtml(steps) {
+function tableHtml(steps, found) {
   const t = recipeTable(steps);
   const span = (c) => (c.rowspan > 1 ? ` rowspan="${c.rowspan}"` : '') + (c.colspan > 1 ? ` colspan="${c.colspan}"` : '');
+  const ref = (c) => (c.kind === 'ing' ? ` data-i="${found.get(c.text.trim().toLowerCase())?.i}"` : '');
   return `<div class="scroll"><table class="rtable">
     ${t.prep.map((p) => `<tr><td class="prep" colspan="${t.cols + 1}">${esc(p)}</td></tr>`).join('')}
-    ${t.rows.map((row) => `<tr>${row.map((c) => `<td class="${c.kind}"${span(c)}>${esc(c.text)}</td>`).join('')}</tr>`).join('')}
+    ${t.rows.map((row) => `<tr>${row.map((c) => `<td class="${c.kind}"${span(c)}${ref(c)}>${esc(c.text)}</td>`).join('')}</tr>`).join('')}
   </table></div>`;
 }
 
-function renderDetail(r) {
+function indexPage(cat) {
+  const c = CATEGORIES[cat];
+  const list = recipes.filter((r) => r.category === cat);
+  return `
+    <h1 class="rb-title">${c.plural}</h1>
+    ${list.length ? `<ol class="toc">${list.map((r) => `
+      <li><a href="#/recipe/${r.id}">
+        ${urls[r.photo_path] ? `<img src="${esc(urls[r.photo_path])}" alt="" loading="lazy">` : ''}
+        <span class="name">${esc(r.name)}</span><span class="dots"></span>
+        <span class="parts">${r.components.length > 1 ? `${r.components.length} parts` : ''}</span>
+      </a></li>`).join('')}</ol>`
+    : `<p class="empty-note">Nothing on this table yet.</p><p class="pencil">Tap the red seal to write the first ${c.label}.</p>`}`;
+}
+
+function recipePage(r, found) {
   const many = r.components.length > 1; // a simple dish is a trunk without branches
   const chain = (c) => `<small>${c.steps.map((s) => esc(s.action)).filter(Boolean).join(' → ')}</small>`;
-  main.innerHTML = `
-    <a class="back" href="#/recipes/${r.category}">${icon.back}${CATEGORIES[r.category]}</a>
-    <article class="recipe">
-      ${urls[r.photo_path] ? `<img class="hero" src="${esc(urls[r.photo_path])}" alt="${esc(r.name)}">` : ''}
-      <h2 class="page-title">${esc(r.name)}</h2>
-      <ul class="tree"><li><span class="node root">${esc(r.name)}</span>
-        ${many
-          ? `<ul>${r.components.map((c, i) => `<li><button class="node" data-jump="${i}">${esc(partName(c, r))}</button>${chain(c)}</li>`).join('')}</ul>`
-          : r.components.map(chain).join('')}
-      </li></ul>
-      ${r.components.map((c, i) => `<section id="part-${i}">${many ? `<h3>${esc(partName(c, r))}</h3>` : ''}${tableHtml(c.steps)}</section>`).join('')}
-      ${r.notes ? `<section><h3>Notes</h3><p class="notes">${esc(r.notes)}</p></section>` : ''}
-      <button id="edit-recipe">Edit recipe</button>
-    </article>`;
+  return `
+    <a class="back-link" href="#/recipes/${r.category}">${icon.back}all ${CATEGORIES[r.category].plural.toLowerCase()}</a>
+    ${urls[r.photo_path] ? `<figure class="dish-photo"><span class="tape t${pick(r.id, 5)}"></span><img src="${esc(urls[r.photo_path])}" alt="${esc(r.name)}"></figure>` : ''}
+    <h1 class="rb-title">${esc(r.name)}</h1>
+    <ul class="tree"><li><span class="node root">${esc(r.name)}</span>
+      ${many
+        ? `<ul>${r.components.map((c, i) => `<li><button class="node" data-jump="${i}">${esc(partName(c, r))}</button>${chain(c)}</li>`).join('')}</ul>`
+        : r.components.map(chain).join('')}
+    </li></ul>
+    ${r.components.map((c, i) => `<section id="part-${i}">${many ? `<h2>${esc(partName(c, r))}</h2>` : ''}${tableHtml(c.steps, found)}</section>`).join('')}
+    ${r.notes ? `<section class="notes"><h2>Notes</h2><p>${esc(r.notes)}</p></section>` : ''}
+    <button class="pencil-btn" id="edit-recipe" type="button">edit this recipe</button>`;
+}
+
+function tableScene(cat, r) {
+  currentCat = cat;
+  const c = CATEGORIES[cat];
+  const found = r ? gather(r) : new Map();
+  const items = [...found.values()];
+  return {
+    html: `
+    <section class="scene kitchen table ${cat}">
+      <div class="props" aria-hidden="true">${PROPS[cat].map((p, i) => `<span class="prop p${i}">${art.props[p]}</span>`).join('')}</div>
+      <nav class="kitchen-nav">
+        <a href="#/recipes">${icon.back}stove</a>
+      </nav>
+      <div class="table-layout${r ? ' cooking' : ''}">
+        ${side(items.slice(0, Math.ceil(items.length / 2)), 'left')}
+        <article class="recipe-book"><div class="rb-page paper">${r ? recipePage(r, found) : indexPage(cat)}</div></article>
+        ${side(items.slice(Math.ceil(items.length / 2)), 'right')}
+      </div>
+    </section>`,
+    mount(from) {
+      const scene = main.firstElementChild;
+      const page = $('.rb-page');
+      if (r) mountRecipe(r);
+      if (from?.to !== 'kitchen') return; // arriving from the diary: the magic reveal plays instead
+      if (from.view === 'recipes' && !from.arg) {
+        play(scene, [{ opacity: 0, transform: 'scale(.35)', transformOrigin: c.origin }, { opacity: 1, transform: 'none', transformOrigin: c.origin }], { duration: 650 });
+      } else {
+        const back = !r; // index after a recipe: the page turns back
+        play(page, [{ transform: `rotateY(${back ? 70 : -70}deg)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(.3,.6,.3,1)' });
+      }
+      scene.querySelectorAll('.ing').forEach((b, i) => play(b, [{ opacity: 0, transform: 'translateY(-18px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: 150 + i * 45, fill: 'backwards', easing: 'cubic-bezier(.3,1.5,.5,1)' }));
+    },
+  };
+}
+
+// Tap an ingredient on the table and its rows light up in the book, and the other way round.
+function mountRecipe(r) {
+  const light = (i) => {
+    main.querySelectorAll('.lit').forEach((el) => el.classList.remove('lit'));
+    main.querySelectorAll('.ing[aria-pressed="true"]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    if (i == null) return;
+    main.querySelectorAll(`[data-i="${i}"]`).forEach((el) => el.classList.add('lit'));
+    main.querySelector(`.ing[data-i="${i}"]`)?.setAttribute('aria-pressed', 'true');
+  };
+  main.querySelectorAll('.ing').forEach((b) => (b.onclick = () => {
+    const on = b.getAttribute('aria-pressed') === 'true';
+    light(on ? null : b.dataset.i);
+    if (!on) main.querySelector(`td.lit`)?.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+  }));
+  main.querySelectorAll('td.ing').forEach((td) => (td.onclick = () => {
+    light(td.dataset.i);
+    play(main.querySelector(`.ing[data-i="${td.dataset.i}"]`), [{ transform: 'none' }, { transform: 'translateY(-8px) rotate(-6deg)' }, { transform: 'none' }], { duration: 400 });
+  }));
   main.querySelectorAll('[data-jump]').forEach((b) => (b.onclick = () => $(`#part-${b.dataset.jump}`).scrollIntoView({ behavior: 'smooth' })));
   $('#edit-recipe').onclick = () => openEditor(r);
 }
@@ -94,7 +190,7 @@ function openEditor(r) {
   form.photo.value = '';
   preview.hidden = !urls[draft.photo_path];
   if (urls[draft.photo_path]) preview.src = urls[draft.photo_path]; else preview.removeAttribute('src');
-  $('#recipe-form-title').textContent = draft.id ? 'Edit recipe' : 'New recipe';
+  $('#recipe-form-title').textContent = draft.id ? `Editing ${draft.name}` : `New ${CATEGORIES[draft.category].label}`;
   $('#recipe-delete').hidden = !draft.id;
   renderParts();
   dialog.showModal();
@@ -178,21 +274,21 @@ form.onsubmit = async (e) => {
     if (added && draft.photo_path) await removeFiles([draft.photo_path]);
     dialog.close();
     const target = `#/recipe/${data.id}`;
-    if (location.hash === target) await showRecipes('recipe', data.id);
+    if (location.hash === target) window.onhashchange();
     else location.hash = target;
   } catch (err) {
     if (added) await removeFiles([added]); // the editor stays open with everything filled in
     alert(`Not saved: ${err.message}`);
   } finally {
     save.disabled = false;
-    save.textContent = 'Save';
+    save.textContent = 'Save recipe';
   }
 };
 
 $('#recipe-cancel').onclick = () => dialog.close();
 
 $('#recipe-delete').onclick = async () => {
-  if (!confirm(`Delete "${draft.name}" and its photo? This cannot be undone.`)) return;
+  if (!confirm(`Tear "${draft.name}" out of the recipe book? Its photo goes too. This can't be undone.`)) return;
   const { error } = await db.from('recipes').delete().eq('id', draft.id);
   if (error) return alert(error.message);
   if (draft.photo_path) await removeFiles([draft.photo_path]);

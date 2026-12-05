@@ -2,36 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Postcards</title>
-  <meta name="theme-color" content="#1f6f6b">
+  <meta name="theme-color" content="#3a271c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
+  <link rel="preload" href="fonts/kalam-400-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header>
-    <h1>Postcards &amp; Recipes</h1>
-    <nav hidden>
-      <a href="#/postcards" data-tab="postcards">Postcards</a>
-      <a href="#/recipes" data-tab="recipes">Recipes</a>
-    </nav>
-    <button id="signout" hidden>Sign out</button>
-  </header>
-  <main id="main"><p class="msg">Loading…</p></main>
-  <button id="add" class="fab" hidden aria-label="Add"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <!-- Hand-made edges for every drawing: wobbly ink lines and grainy watercolour washes. -->
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="wash" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="8" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.7 1.05" result="g"/>
+      <feComposite in="d" in2="g" operator="in"/>
+    </filter>
+  </svg>
 
-  <dialog id="recipe-dialog">
+  <main id="main"><p class="msg">Finding the diary…</p></main>
+  <button id="add" class="seal" hidden aria-label="Add">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <dialog id="recipe-dialog" class="notebook">
     <form id="recipe-form">
       <h2 id="recipe-form-title">New recipe</h2>
-      <label>Dish <input name="title" required placeholder="e.g. Nasi Ayam"></label>
-      <label>Category
+      <label>Dish <input name="title" required placeholder="e.g. Nasi Ayam" autocomplete="off"></label>
+      <label>Goes on the
         <select name="category">
-          <option value="main">Main</option>
-          <option value="dessert">Dessert</option>
-          <option value="drinks">Drinks</option>
-          <option value="appetizer">Appetizer</option>
+          <option value="main">Main dish table</option>
+          <option value="dessert">Dessert table</option>
+          <option value="drinks">Drinks table</option>
+          <option value="appetizer">Appetizer table</option>
         </select>
       </label>
       <label class="photo">Photo of the dish<img id="recipe-photo" alt="" hidden><input type="file" accept="image/*" name="photo"><span class="pick"></span></label>
@@ -40,36 +50,38 @@
       <button type="button" id="add-part">Add a part: sauce, side, soup…</button>
       <label>Notes <textarea name="notes" rows="3" placeholder="Tips, where the recipe is from, what to change next time"></textarea></label>
       <div class="actions">
-        <button type="button" id="recipe-delete" class="danger">Delete</button>
+        <button type="button" id="recipe-delete" class="danger">Tear out</button>
         <span></span>
-        <button type="button" id="recipe-cancel">Cancel</button>
-        <button type="submit" id="recipe-save" class="primary">Save</button>
+        <button type="button" id="recipe-cancel">Close</button>
+        <button type="submit" id="recipe-save" class="primary">Save recipe</button>
       </div>
     </form>
   </dialog>
 
-  <dialog id="edit">
+  <dialog id="edit" class="postcard-back">
     <form id="form" method="dialog">
       <h2 id="form-title">New postcard</h2>
-      <label>To
-        <select name="recipient_id" required></select>
-      </label>
-      <div class="row">
-        <label>Written <input type="date" name="written_on"></label>
-        <label>Sent <input type="date" name="sent_on"></label>
-        <label>Arrived <input type="date" name="received_on"></label>
-      </div>
-      <label>Note <textarea name="note" rows="3" placeholder="What you wrote, in short"></textarea></label>
-      <div class="photos">
-        <label class="photo">Front<img data-for="front" alt="" hidden><input type="file" accept="image/*" name="front"><span class="pick"></span></label>
-        <label class="photo">Written side<img data-for="back" alt="" hidden><input type="file" accept="image/*" name="back"><span class="pick"></span></label>
-        <label class="photo">Arrived photo<img data-for="received" alt="" hidden><input type="file" accept="image/*" name="received"><span class="pick"></span></label>
+      <div class="pc-grid">
+        <div class="pc-message">
+          <label class="ruled">Message <textarea name="note" rows="4" placeholder="What you wrote, in short"></textarea></label>
+          <div class="photos">
+            <label class="photo">Written side<img data-for="back" alt="" hidden><input type="file" accept="image/*" name="back"><span class="pick"></span></label>
+            <label class="photo">Mom's arrival photo<img data-for="received" alt="" hidden><input type="file" accept="image/*" name="received"><span class="pick"></span></label>
+          </div>
+        </div>
+        <div class="pc-address">
+          <label class="photo stamp-slot">Front of the card<img data-for="front" alt="" hidden><input type="file" accept="image/*" name="front"><span class="pick"></span></label>
+          <label class="line">To <select name="recipient_id" required></select></label>
+          <label class="line">Written <input type="date" name="written_on"></label>
+          <label class="line">Sent <input type="date" name="sent_on"></label>
+          <label class="line">Arrived <input type="date" name="received_on"></label>
+        </div>
       </div>
       <div class="actions">
-        <button type="button" id="delete" class="danger">Delete</button>
+        <button type="button" id="delete" class="danger">Tear out</button>
         <span></span>
-        <button type="button" id="cancel">Cancel</button>
-        <button type="submit" id="save" class="primary">Save</button>
+        <button type="button" id="cancel">Close</button>
+        <button type="submit" id="save" class="primary">Save to diary</button>
       </div>
     </form>
   </dialog>

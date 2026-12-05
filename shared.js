@@ -48,3 +48,37 @@ export const icon = {
   camera: svg('<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
 };
+
+// ---------- motion ----------
+// Phones set to reduce motion get every scene instantly, with nothing moving.
+export const calm = matchMedia('(prefers-reduced-motion: reduce)');
+export const wait = (ms) => new Promise((r) => setTimeout(r, calm.matches ? 0 : ms));
+export function play(el, keyframes, opts = {}) {
+  if (calm.matches || !el) return Promise.resolve();
+  return el.animate(keyframes, { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)', ...opts }).finished.catch(() => {});
+}
+
+// A page of the book turning over its gutter. A leaf (front and back faces, each a copy of a page or
+// blank paper) swings from `from` to `to` degrees, negative = towards the left. The real page hides
+// while its copy turns, unless `keep` (the cover opening over a page that stays put).
+export async function turnLeaf(page, { from, to, front, back, keep = false, duration = 800 }) {
+  if (calm.matches || !page) return;
+  const book = page.offsetParent;
+  const leaf = document.createElement('div');
+  leaf.className = `leaf ${page.classList.contains('left') ? 'hinge-right' : 'hinge-left'}`;
+  leaf.style.cssText = `left:${page.offsetLeft}px;top:${page.offsetTop}px;width:${page.offsetWidth}px;height:${page.offsetHeight}px`;
+  const face = (el, side) => {
+    const f = el ? el.cloneNode(true) : document.createElement('div');
+    f.removeAttribute('id');
+    f.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+    f.classList.add('face', side);
+    if (!el) f.classList.add('paper');
+    return f;
+  };
+  leaf.append(face(front ?? page, 'front'), face(back, 'back'));
+  if (!keep) page.style.visibility = 'hidden';
+  book.append(leaf);
+  await play(leaf, [{ transform: `rotateY(${from}deg)` }, { transform: `rotateY(${to}deg)` }], { duration, easing: 'cubic-bezier(.5,.05,.25,1)', fill: 'forwards' });
+  page.style.visibility = '';
+  leaf.remove();
+}
