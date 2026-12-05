@@ -12,11 +12,41 @@
 </head>
 <body>
   <header>
-    <h1>Postcards</h1>
+    <h1>Postcards &amp; Recipes</h1>
+    <nav hidden>
+      <a href="#/postcards" data-tab="postcards">Postcards</a>
+      <a href="#/recipes" data-tab="recipes">Recipes</a>
+    </nav>
     <button id="signout" hidden>Sign out</button>
   </header>
   <main id="main"><p class="msg">Loading…</p></main>
-  <button id="add" class="fab" hidden aria-label="Add postcard">+</button>
+  <button id="add" class="fab" hidden aria-label="Add">+</button>
+
+  <dialog id="recipe-dialog">
+    <form id="recipe-form">
+      <h2 id="recipe-form-title">New recipe</h2>
+      <label>Dish <input name="title" required placeholder="e.g. Nasi Ayam"></label>
+      <label>Category
+        <select name="category">
+          <option value="main">Main</option>
+          <option value="dessert">Dessert</option>
+          <option value="drinks">Drinks</option>
+          <option value="appetizer">Appetizer</option>
+        </select>
+      </label>
+      <label class="photo">Photo of the dish<img id="recipe-photo" alt="" hidden><input type="file" accept="image/*" name="photo"></label>
+      <p class="hint">Each step: what you do, plus the ingredients you add in that step. Steps without ingredients at the start (like "Preheat oven") show above the table. A dish with several parts (chicken, rice, sauces) gets one part each.</p>
+      <div id="parts"></div>
+      <button type="button" id="add-part">+ Part (sauce, side, soup…)</button>
+      <label>Notes <textarea name="notes" rows="3" placeholder="Tips, where the recipe is from, what to change next time"></textarea></label>
+      <div class="actions">
+        <button type="button" id="recipe-delete" class="danger">Delete</button>
+        <span></span>
+        <button type="button" id="recipe-cancel">Cancel</button>
+        <button type="submit" id="recipe-save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="edit">
     <form id="form" method="dialog">

@@ -28,6 +28,15 @@ Runs on phone and PC as an installed web app. Data and photos live in your priva
 - The *Everyone* menu filters to one person (their timeline + their own average).
 - Groups: *On the way* (day count), *Written, not sent yet*, *Lost?* (sent > 60 days, no arrival), *Arrived*.
 
+## Recipes (v2)
+One-time: run `schema-recipes.sql` in the Supabase SQL Editor (same way as `schema.sql`).
+
+- **Recipes** tab → Main / Dessert / Drinks / Appetizer → **+** adds a recipe in that category.
+- A recipe has one or more **parts** (Nasi Ayam: chicken, rice, soup, chili sauce, ginger sauce, veggies). A simple dish has one part.
+- Each part is a list of **steps**: what you do + the ingredients you add in that step (amount optional).
+  Steps without ingredients at the start ("Preheat oven") appear above the table.
+- The recipe page shows the dish tree (dish → parts) and, per part, a table in the style of the tabular brownie recipe.
+
 ## Backup
 Supabase dashboard → **Table Editor** → `postcards` → **Export to CSV**. Photos: **Storage → photos**.
 

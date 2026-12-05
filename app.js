@@ -1,8 +1,7 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { configured, db, session, $, esc, fmt, upload, removeFiles, signedUrls } from './shared.js';
 import { today, daysBetween, statusOf, transitDays, stats } from './logic.js';
+import { showRecipes, newRecipe } from './recipes.js';
 
-const $ = (s) => document.querySelector(s);
 const main = $('#main');
 const dialog = $('#edit');
 const form = $('#form');
@@ -14,10 +13,6 @@ const GROUPS = [
   ['arrived', 'Arrived'],
 ];
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const fmt = (d) => (d ? new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-
-let db, user;
 let recipients = [];
 let cards = [];
 let urls = {}; // storage path -> signed URL
@@ -28,16 +23,34 @@ function fail(message) {
   main.innerHTML = `<p class="msg error">${esc(message)}</p>`;
 }
 
+// ---------- navigation: #/postcards, #/recipes, #/recipes/<category>, #/recipe/<id> ----------
+
+async function route() {
+  if (!session.user) return showLogin();
+  const [view, arg] = location.hash.slice(2).split('/');
+  const tab = view === 'recipes' || view === 'recipe' ? 'recipes' : 'postcards';
+  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
+  $('#add').hidden = view === 'recipe'; // a recipe page has its own Edit button
+  window.scrollTo(0, 0);
+  try {
+    if (tab === 'recipes') await showRecipes(view, arg);
+    else await loadPostcards();
+  } catch (err) {
+    fail(err.message);
+  }
+}
+
 async function start() {
-  if (!SUPABASE_URL.startsWith('https://')) return fail('Fill in config.js first (see README).');
-  db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  if (!configured) return fail('Fill in config.js first (see README).');
   const { data } = await db.auth.getSession();
-  user = data.session?.user;
-  user ? load() : showLogin();
+  session.user = data.session?.user ?? null;
+  window.onhashchange = route;
+  session.user ? showApp() : showLogin();
 }
 
 function showLogin() {
-  $('#signout').hidden = $('#add').hidden = true;
+  $('nav').hidden = $('#signout').hidden = $('#add').hidden = true;
+  $('h1').hidden = false;
   main.innerHTML = `
     <form id="login" class="login">
       <label>Email <input type="email" name="email" required autocomplete="username"></label>
@@ -50,28 +63,28 @@ function showLogin() {
     const f = new FormData(e.target);
     const { data, error } = await db.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
     if (error) return ($('#login-error').textContent = error.message);
-    user = data.user;
-    load();
+    session.user = data.user;
+    showApp();
   };
 }
 
-async function load() {
-  $('#signout').hidden = $('#add').hidden = false;
+function showApp() {
+  $('nav').hidden = $('#signout').hidden = false;
+  $('h1').hidden = true;
+  route();
+}
+
+// ---------- postcards ----------
+
+async function loadPostcards() {
   const [r, c] = await Promise.all([
     db.from('recipients').select().order('name'),
     db.from('postcards').select().order('sent_on', { ascending: false, nullsFirst: true }),
   ]);
-  if (r.error || c.error) return fail((r.error || c.error).message);
+  if (r.error || c.error) throw r.error || c.error;
   recipients = r.data;
   cards = c.data;
-
-  const paths = cards.flatMap((x) => PHOTOS.map((k) => x[`${k}_path`])).filter(Boolean);
-  urls = {};
-  if (paths.length) {
-    const { data, error } = await db.storage.from('photos').createSignedUrls(paths, 3600);
-    if (error) return fail(error.message);
-    for (const x of data) if (x.signedUrl) urls[x.path] = x.signedUrl;
-  }
+  urls = await signedUrls(cards.flatMap((x) => PHOTOS.map((k) => x[`${k}_path`])).filter(Boolean));
   render();
 }
 
@@ -141,26 +154,6 @@ function openForm(card) {
   dialog.showModal();
 }
 
-// Phone photos are 3-5 MB; shrink to max 1600px JPEG (~300 KB) to stay inside the 1 GB free storage.
-async function compress(file) {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
-}
-
-async function upload(file) {
-  const path = `${user.id}/${crypto.randomUUID()}.jpg`;
-  const { error } = await db.storage.from('photos').upload(path, await compress(file), { contentType: 'image/jpeg' });
-  if (error) throw error;
-  return path;
-}
-
-const removeFiles = (paths) => paths.length && db.storage.from('photos').remove(paths);
-
 form.recipient_id.onchange = async (e) => {
   if (e.target.value !== '__new') return;
   const name = prompt('Name (e.g. Mama, Abah, Aisyah)')?.trim();
@@ -212,7 +205,7 @@ form.onsubmit = async (e) => {
     if (error) throw error;
     await removeFiles(replaced);
     dialog.close();
-    load();
+    route();
   } catch (err) {
     await removeFiles(added); // the form stays open with everything filled in, so nothing typed is lost
     alert(`Not saved: ${err.message}`);
@@ -230,10 +223,10 @@ $('#delete').onclick = async () => {
   if (error) return alert(error.message);
   await removeFiles(PHOTOS.map((k) => editing[`${k}_path`]).filter(Boolean));
   dialog.close();
-  load();
+  route();
 };
 
-$('#add').onclick = () => openForm(null);
-$('#signout').onclick = async () => { await db.auth.signOut(); user = null; showLogin(); };
+$('#add').onclick = () => (location.hash.startsWith('#/recipes') ? newRecipe() : openForm(null));
+$('#signout').onclick = async () => { await db.auth.signOut(); session.user = null; showLogin(); };
 
 start().catch((err) => fail(err.message));
