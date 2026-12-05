@@ -139,7 +139,12 @@ function spreadScene() {
   return {
     html: `
     <section class="scene desk">
+      <div class="desk-props" aria-hidden="true">
+        <span class="dp mug">${art.mug}</span><span class="dp pencil-prop">${art.pencil}</span>
+        <span class="loose-paper p3"></span><span class="sticky-note n4">write to mama!</span>
+      </div>
       <div class="book spread">
+        ${BOOKMARK}
         <div class="page left paper">
           <p class="dateline">${longDate()}</p>
           <a class="portal to-recipes" href="#/recipes">
@@ -227,15 +232,23 @@ function fixing(id, v) {
   return t === 5 ? '<span class="corners"></span>' : `<span class="tape t${t}"></span>`;
 }
 
-// Things written and sketched in the margins between entries.
-const SIDE_NOTES = ['more soon…', "don't forget stamps!", '♡ home', 'write back, ok?', 'next one: something sunny', 'keep the receipts →'];
+// Things written and sketched in the margins: after every entry, alternating a pencil note and a sketch.
+const SIDE_NOTES = ['i miss home ♡', "miss mama's cooking", 'wish you were here', 'more soon…', "don't forget stamps!", 'home soon?', 'write back, ok?', 'next one: something sunny'];
 function sideNote(n) {
-  if (n % 3 !== 2) return '';
-  const i = Math.floor(n / 3);
-  return i % 2
-    ? `<span class="side-sketch s${i % 3}" aria-hidden="true">${art.doodle(i + 1)}</span>`
-    : `<p class="side-note" aria-hidden="true">${SIDE_NOTES[(i / 2) % SIDE_NOTES.length]}</p>`;
+  const side = n % 4 < 2 ? 'r' : 'l';
+  return n % 2
+    ? `<span class="side-sketch ${side}" aria-hidden="true">${art.sketches[(n >> 1) % art.sketches.length]}</span>`
+    : `<p class="side-note ${side}" aria-hidden="true">${SIDE_NOTES[(n >> 1) % SIDE_NOTES.length]}</p>`;
 }
+
+// What lies on the desk around the journal (wide screens): ink, a quill, sticky notes, loose paper.
+const JOURNAL_DESK = `
+  <div class="desk-props" aria-hidden="true">
+    <span class="loose-paper p1"></span><span class="loose-paper p2"></span>
+    <span class="dp ink-spill">${art.inkSpill}</span><span class="dp ink-bottle">${art.inkBottle}</span><span class="dp quill">${art.quill}</span>
+    <span class="sticky-note n1">call mama on sunday ♡</span><span class="sticky-note n2">buy stamps ✉</span><span class="sticky-note n3">post office<br>opens 9:00</span>
+  </div>`;
+const BOOKMARK = '<span class="bookmark" aria-hidden="true"></span>';
 
 // Four collage layouts, washi tape or a paper clip, and the odd doodle, chosen from the card's id so
 // an entry looks the same every visit while the page as a whole never repeats.
@@ -280,6 +293,7 @@ const head = (href, back, title, extra = '') => `
     <a class="back-link" href="${href}">${icon.back}${back}</a>
     <h1>${esc(title)}</h1>
     <span class="head-sprig">${art.sprig}</span>
+    <span class="head-sketch" aria-hidden="true">${art.sketches[3]}</span>
     ${extra}
   </header>`;
 
@@ -355,7 +369,9 @@ function journalHtml(arg) {
   const inner = arg === 'people' ? peoplePage() : filter ? personPage(filter) : homePage();
   return `
     <section class="scene desk">
+      ${JOURNAL_DESK}
       <div class="book journal">
+        ${BOOKMARK}
         ${indexTabs()}
         <div class="page right paper"><div class="flow">${inner}</div></div>
       </div>

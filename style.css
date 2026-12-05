@@ -295,15 +295,19 @@ h1, h2 { font-weight: 400; }
   filter: drop-shadow(0 1px 1px #0005);
 }
 
-/* margins: pencil notes and little sketches */
+/* margins: pencil notes and little sketches after every entry */
 .side-note {
-  margin: -1.2rem 0 1rem auto; width: max-content; max-width: 70%; rotate: -4deg;
-  font: 400 .95rem/1.5 var(--script); color: var(--pencil); opacity: .85;
+  margin: -1.4rem 0 1rem auto; width: max-content; max-width: 72%; rotate: -4deg;
+  font: 400 1rem/1.5 var(--script); color: var(--pencil); opacity: .9;
 }
+.side-note.l { margin-left: 6%; margin-right: auto; rotate: 3deg; }
 .side-note::before { content: "~ "; }
-.side-sketch { display: block; width: 58px; margin: -1.4rem 0 .8rem 8%; rotate: -8deg; opacity: .55; filter: grayscale(.85) contrast(1.1); }
-.side-sketch.s1 { margin-left: auto; margin-right: 12%; rotate: 10deg; }
-.side-sketch.s2 { margin-left: 40%; }
+.side-sketch { display: block; width: 70px; margin: -1.6rem 10% .6rem auto; rotate: 8deg; opacity: .75; animation: drift 9s ease-in-out infinite; }
+.side-sketch.l { margin-left: 8%; margin-right: auto; rotate: -7deg; animation-delay: -4s; }
+.sketch .k { stroke: #7a6b5f; stroke-width: 1.4px; }
+.head-sketch { position: absolute; top: 2.2rem; right: 0; width: 110px; opacity: .8; rotate: -6deg; }
+.head-sketch .k path:first-child { animation: trail 6s linear infinite; }
+@keyframes trail { to { stroke-dashoffset: -64; } }
 
 /* bound like a real book: stitches along the gutter, glue shadow, page edges */
 .book.journal .page::before {
@@ -641,6 +645,67 @@ dialog button:disabled { opacity: .6; }
 .icon { width: 1.25em; height: 1.25em; flex: none; }
 .add-step, #add-part { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; color: var(--seal); font-weight: 700; }
 #add-part { width: 100%; margin-bottom: 1.1rem; border-style: dashed !important; }
+
+/* ---------- the bookmark ribbon over the top of every book ---------- */
+.bookmark {
+  position: absolute; z-index: 6; top: -26px; right: 16%; width: 20px; height: 120px; pointer-events: none; --tilt: 0deg;
+  background: linear-gradient(90deg, #00000026, #0000 30% 70%, #00000026), #c9a45c var(--grain);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 88%, 0 100%); transform-origin: 50% 0;
+  filter: drop-shadow(2px 3px 2px #0005); animation: sway 7s ease-in-out infinite;
+}
+.book.journal .bookmark { top: -10px; right: calc(22px + 18%); }
+.recipe-book .bookmark { top: -14px; right: 12%; height: 90px; }
+
+/* ---------- what lies around the book: only wide screens have room for it ---------- */
+.desk-props { display: none; }
+.sticky-note {
+  position: absolute; width: 108px; min-height: 100px; padding: .8rem .7rem; background: #fbe6a0 var(--grain);
+  font: 400 1.05rem/1.3 var(--hand); color: var(--ink); box-shadow: 0 10px 14px -10px #000b, inset 0 -16px 16px -16px #c9a45c80;
+}
+.loose-paper {
+  position: absolute; width: 230px; height: 300px; background: var(--paper) var(--grain);
+  background-image: var(--grain), repeating-linear-gradient(#0000 0 25px, #9fcbe366 25px 26px); box-shadow: 0 14px 22px -12px #000c;
+}
+.dp { position: absolute; display: block; }
+.dp .art { display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 8px #0006); }
+@media (min-width: 900px) {
+  .desk-props { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .desk-props.over { z-index: 3; }
+  .scene > .book, .counter > .book { z-index: 1; }
+
+  /* the postcards desk: quill and ink on the left, papers and sticky notes on the right */
+  .quill { width: 64px; left: max(1.5vw, calc(50% - 690px)); top: 8vh; rotate: 16deg; }
+  .ink-bottle { width: 86px; left: max(.8vw, calc(50% - 690px)); top: 58vh; rotate: -6deg; }
+  .ink-spill { width: 190px; left: max(-30px, calc(50% - 720px)); top: 42vh; rotate: 70deg; }
+  .ink-spill .art { filter: none; }
+  .loose-paper.p1 { right: max(-60px, calc(50% - 760px)); top: 6vh; rotate: 9deg; }
+  .loose-paper.p2 { right: max(-40px, calc(50% - 730px)); top: 12vh; rotate: -5deg; }
+  .sticky-note.n1 { right: max(6px, calc(50% - 690px)); top: 52vh; rotate: 6deg; z-index: 1; }
+  .sticky-note.n2 { left: max(1vw, calc(50% - 700px)); bottom: 5vh; rotate: -7deg; background-color: #f6c7b4; }
+  .sticky-note.n3 { right: max(6px, calc(50% - 670px)); bottom: 4vh; rotate: -4deg; background-color: #c9e4d6; }
+
+  /* the first page: a mug of tea, a pencil, a note */
+  .mug { width: 150px; right: max(1vw, calc(50% - 700px)); top: 12vh; }
+  .pencil-prop { width: 220px; left: max(-40px, calc(50% - 720px)); bottom: 12vh; rotate: -64deg; }
+  .loose-paper.p3 { left: max(-80px, calc(50% - 780px)); top: 8vh; rotate: -8deg; }
+  .sticky-note.n4 { right: max(2vw, calc(50% - 680px)); bottom: 10vh; rotate: 5deg; }
+
+  /* the kitchen counter: napkin, tasting spoons, sauce smudges, flour over the book's edges */
+  .napkin {
+    position: absolute; width: 230px; height: 230px; left: max(-50px, calc(50% - 720px)); top: 40vh; rotate: -14deg;
+    background: repeating-linear-gradient(0deg, #c9504540 0 14px, #0000 14px 28px), repeating-linear-gradient(90deg, #c9504540 0 14px, #0000 14px 28px), #fbf4ea;
+    box-shadow: 0 14px 20px -12px #000a, inset -40px -40px 0 -36px #0000001a; border-radius: 3px 6px 3px 8px;
+  }
+  .spoon { width: 40px; }
+  .spoon.sp1 { right: max(2vw, calc(50% - 690px)); top: 16vh; rotate: 18deg; }
+  .spoon.sp2 { right: max(5vw, calc(50% - 650px)); top: 34vh; rotate: -12deg; }
+  .spoon.sp3 { right: max(1vw, calc(50% - 700px)); top: 52vh; rotate: 34deg; }
+  .sauce .art, .flour .art { filter: none; }
+  .sauce.s1 { width: 200px; left: max(0px, calc(50% - 690px)); top: 12vh; rotate: -20deg; }
+  .sauce.s2 { width: 120px; right: calc(50% - 560px); bottom: 8vh; rotate: 150deg; opacity: .8; }
+  .flour.f1 { width: 230px; left: calc(50% - 640px); top: 60vh; }
+  .flour.f2 { width: 180px; right: calc(50% - 620px); top: 6vh; rotate: 120deg; }
+}
 
 /* ---------- wide screens: the journal becomes a two-page spread ---------- */
 @media (min-width: 900px) {

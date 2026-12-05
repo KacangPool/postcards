@@ -59,7 +59,16 @@ function stoveScene() {
     html: `
     <section class="scene kitchen counter">
       <a class="to-diary" href="#/">${icon.back}back to the diary</a>
+      <div class="desk-props counter-props" aria-hidden="true">
+        <span class="napkin"></span>
+        <span class="dp sauce s1">${art.sauce}</span>
+        <span class="dp spoon sp1">${art.spoon}</span><span class="dp spoon sp2">${art.spoon}</span><span class="dp spoon sp3">${art.spoon}</span>
+      </div>
+      <div class="desk-props over" aria-hidden="true">
+        <span class="dp flour f1">${art.flour}</span><span class="dp flour f2">${art.flour}</span><span class="dp sauce s2">${art.sauce}</span>
+      </div>
       <div class="book spread cook-book">
+        <span class="bookmark" aria-hidden="true"></span>
         <div class="page left paper">
           <h1 class="kitchen-title">What's cooking?</h1>
           ${sticker(art.ingredientArt('chili'), 's-chili')}
@@ -172,7 +181,7 @@ function tableScene(cat, r) {
       </nav>
       <div class="table-layout${r ? ' cooking' : ''}">
         ${side(items.slice(0, Math.ceil(items.length / 2)), 'left')}
-        <article class="recipe-book"><div class="rb-page paper">${r ? recipePage(r, found) : indexPage(cat)}</div></article>
+        <article class="recipe-book"><span class="bookmark" aria-hidden="true"></span><div class="rb-page paper">${r ? recipePage(r, found) : indexPage(cat)}</div></article>
         ${side(items.slice(Math.ceil(items.length / 2)), 'right')}
       </div>
     </section>`,

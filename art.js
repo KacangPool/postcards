@@ -72,6 +72,58 @@ const doodles = {
 export const doodle = (n) => Object.values(doodles)[n % Object.keys(doodles).length];
 export const plane = doodles.plane;
 
+// ---------- pencil sketches for the journal margins (ink only, drawn in pencil grey) ----------
+const P = (vb, body) => svg(vb, k(body), 'sketch');
+export const sketches = [
+  // a little house with smoke
+  P('0 0 80 70', `<path d="M10 34L40 10l30 24M16 30v34h48V30"/><path d="M34 64V46h12v18M22 40h8v8h-8zM52 18v-8h8v14"/><path d="M58 8c-4-4 4-6 0-10" opacity=".6"/>`),
+  // an envelope with a heart
+  P('0 0 80 56', `<rect x="6" y="8" width="68" height="42" rx="3"/><path d="M6 10l34 24 34-24"/><path d="M40 30c-6-5-9-9-6-12s6-1 6 2c0-3 3-5 6-2s0 7-6 12z"/>`),
+  // a cup of tea, steaming
+  P('0 0 70 70', `<path d="M14 30h36v16c0 10-8 16-18 16s-18-6-18-16z"/><path d="M50 36c10 0 10 12 0 12"/><path d="M8 64h50"/><path d="M24 22c-4-4 4-6 0-12M34 22c-4-4 4-6 0-12" opacity=".6"/>`),
+  // a plane with a looping dotted trail
+  P('0 0 120 60', `<path d="M4 48c20-2 30-30 50-22s4 26-8 16 20-28 44-26" stroke-dasharray="3 5"/><path d="M92 16l22-8-8 20-4-8z"/>`),
+  // a mailbox
+  P('0 0 60 80', `<path d="M10 30c0-12 8-20 20-20s20 8 20 20v16H10z"/><path d="M30 46v30M22 76h16M44 20v-12h10v6h-10"/>`),
+  // a sun and a palm tree, for home
+  P('0 0 90 70', `<circle cx="70" cy="18" r="9"/><path d="M70 2v4M70 30v4M54 18h4M82 18h4M59 7l3 3M78 26l3 3"/><path d="M30 66c2-16 4-28 2-40"/><path d="M32 26c-8-8-18-8-24-2M32 26c4-10 14-14 22-10M32 26c-2-10-10-16-18-14M32 26c10-4 18 0 20 8"/><path d="M8 66h60" opacity=".6"/>`),
+  // a heart with a little arrow
+  P('0 0 70 50', `<path d="M30 44C12 32 6 22 10 14s14-6 20 2c6-8 16-10 20-2s-2 18-20 30z"/><path d="M48 6l18-2-2 18M66 4L44 26" opacity=".7"/>`),
+  // a stamp outline
+  P('0 0 60 70', `<path d="M8 8h44v54H8z" stroke-dasharray="4 3"/><path d="M14 14h32v42H14z"/><path d="M18 46l8-10 6 6 8-12 6 16" opacity=".7"/>`),
+];
+
+// ---------- things lying around the diary (desktop backgrounds) ----------
+export const quill = svg('0 0 80 300', `
+  ${w(`<path d="M44 6c22 30 30 90 16 160-6 30-12 50-18 66-10-40-20-90-16-150C30 50 34 20 44 6z" fill="#f4efe6"/><path d="M42 232l-4 50 4 10 4-10z" fill="#3a2e28"/>`)}
+  ${k(`<path d="M44 6c22 30 30 90 16 160-6 30-12 50-18 66-10-40-20-90-16-150C30 50 34 20 44 6z"/><path d="M44 14c0 70-2 150-2 218"/>
+    ${[40, 60, 80, 100, 120, 140, 160, 180].map((y, i) => `<path d="M44 ${y}l${i % 2 ? 14 : -12} ${-10}"/>`).join('')}<path d="M42 232l-4 50 4 10 4-10z"/>`)}`, 'prop');
+export const inkBottle = svg('0 0 110 130', `
+  ${w(`<path d="M18 52c0-10 8-16 18-16h38c10 0 18 6 18 16v58c0 8-6 14-14 14H32c-8 0-14-6-14-14z" fill="#2c3548"/><rect x="36" y="12" width="38" height="26" rx="5" fill="#1b2130"/><rect x="28" y="66" width="54" height="34" rx="3" fill="#f4ecd8"/>`)}
+  ${k(`<path d="M18 52c0-10 8-16 18-16h38c10 0 18 6 18 16v58c0 8-6 14-14 14H32c-8 0-14-6-14-14z"/><rect x="36" y="12" width="38" height="26" rx="5"/><rect x="28" y="66" width="54" height="34" rx="3"/><path d="M26 50c2-4 6-6 10-6" opacity=".5"/>`)}
+  <text x="55" y="89" text-anchor="middle" font-family="Special Elite, monospace" font-size="15" fill="#3a2e28">INK</text>`, 'prop');
+export const inkSpill = svg('0 0 200 140', w(`
+  <path d="M20 60c10-20 40-26 56-12 14 12 34 4 44 16s-6 30-26 30c-20 0-24 14-44 10S10 80 20 60z" fill="#1d2536" opacity=".85"/>
+  <path d="M110 76c20 4 40 14 52 30 4 6 0 10-4 6-14-14-30-22-48-26z" fill="#1d2536" opacity=".8"/>
+  ${[[166, 112, 6], [178, 124, 4], [186, 132, 3], [60, 110, 5], [140, 40, 3.5], [30, 30, 2.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1d2536" opacity=".85"/>`).join('')}`), 'prop');
+export const mug = svg('0 0 130 110', `
+  ${w(`<circle cx="56" cy="56" r="44" fill="#f2e6d0"/><circle cx="56" cy="56" r="34" fill="#c08a5b"/><path d="M98 44c22 0 22 26 0 26" fill="none" stroke="#f2e6d0" stroke-width="10"/>`)}
+  ${k(`<circle cx="56" cy="56" r="44"/><circle cx="56" cy="56" r="34"/><path d="M98 40c28 0 28 34 0 34M98 50c12 0 12 14 0 14"/><path d="M40 50c8-6 20-6 28 2" opacity=".5"/>`)}
+  <g class="steam">${k(`<path d="M44 44c-8-8 8-14 0-24"/><path d="M62 40c-8-8 8-14 0-24"/>`)}</g>`, 'prop');
+export const pencil = svg('0 0 220 30', `
+  ${w(`<path d="M10 15l26-11h160v22H36z" fill="#f4c94f"/><path d="M10 15l26-11v22z" fill="#f1dcb0"/><path d="M196 4h18v22h-18z" fill="#e78f8f"/>`)}
+  ${k(`<path d="M10 15l26-11h160v22H36zM36 4v22M196 4v22M36 11h160M36 19h160"/><path d="M10 15l8-3v6z"/>`)}`, 'prop');
+export const spoon = svg('0 0 60 200', `
+  ${w(`<ellipse cx="30" cy="34" rx="22" ry="28" fill="#cfd6da"/><ellipse cx="30" cy="36" rx="15" ry="19" fill="#b6442f" opacity=".85"/><path d="M26 60h8l-2 130h-4z" fill="#cfd6da"/>`)}
+  ${k(`<ellipse cx="30" cy="34" rx="22" ry="28"/><ellipse cx="30" cy="36" rx="15" ry="19" opacity=".6"/><path d="M26 60h8l-2 130h-4z"/>`)}`, 'prop');
+export const flour = svg('0 0 220 180', w(`
+  <path d="M30 70c10-34 70-50 110-34 40 14 64 50 44 84-16 28-60 40-104 30S20 104 30 70z" fill="#fffdf8" opacity=".9"/>
+  <path d="M150 20c10-6 24 0 22 10s-18 10-24 4 0-12 2-14z" fill="#fffdf8" opacity=".8"/>
+  ${[[20, 140], [200, 150], [190, 40], [14, 40], [110, 168], [60, 20]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${3 + (i % 3)}" fill="#fffdf8" opacity=".85"/>`).join('')}`), 'prop flour');
+export const sauce = svg('0 0 200 90', w(`
+  <path d="M10 50c20-22 60-30 100-20s70 4 80 18c6 10-20 16-50 14s-50 14-90 10S0 60 10 50z" fill="#a8432c" opacity=".7"/>
+  <circle cx="186" cy="70" r="6" fill="#a8432c" opacity=".7"/><circle cx="174" cy="80" r="3" fill="#a8432c" opacity=".7"/>`), 'prop sauce');
+
 // a postcard drawn when there's no photo yet
 export const blankCard = svg('0 0 160 104', `
   ${w(`<rect x="4" y="4" width="152" height="96" fill="${C.cream}"/><rect x="118" y="12" width="28" height="32" fill="${C.sky}"/>`)}
