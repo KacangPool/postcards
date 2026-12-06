@@ -44,6 +44,7 @@ async function route() {
     place(main);
     fx.scan();
     navNotes(next);
+    fitPages();
     if (sub === 'find') main.querySelector('.find input')?.focus();
   } catch (err) {
     fail(err.message);
@@ -89,13 +90,18 @@ function liftPage(from, next) {
   const page = forward ? pages.at(-1) : pages[0];
   const scene = main.firstElementChild;
   if (!page || !scene) return null;
-  let { left, right, top: t, bottom } = page.getBoundingClientRect();
+  let { left, right, top: t, bottom: pb } = page.getBoundingClientRect();
   if (page.matches('.book.journal .page') && matchMedia('(min-width: 900px)').matches) { // drawn as a spread: turn one half over the gutter
     if (forward) left = (left + right) / 2; else right = (left + right) / 2;
   }
-  const r = { left, right, width: right - left, top: t, bottom };
+  const r = { left, right, width: right - left, top: t, bottom: pb };
   const top = Math.max(r.top, 0);
-  const height = Math.min(r.bottom, innerHeight) - top;
+  const bottom = Math.min(r.bottom, innerHeight);
+  // a folded-out page folds back up first: the part of it you see below its lowest crease on screen
+  const base = pageLength();
+  let crease = null;
+  for (let c = r.top + base; c < bottom - 16; c += base) if (c > top + 120) crease = c;
+  const height = (crease ?? bottom) - top;
   if (height < 60) return null;
   const s = scene.getBoundingClientRect();
   const copy = scene.cloneNode(true);
@@ -115,19 +121,65 @@ function liftPage(from, next) {
     return l;
   };
   const leaves = [leaf(copy, 0), ...(heavy ? [1, 2, 3, 4, 5] : []).map((i) => leaf(null, i))];
+  let flap = null;
+  if (crease) { // the strip below the crease hangs from the turning page and folds up over it
+    flap = document.createElement('div');
+    flap.className = 'flap';
+    flap.style.cssText = `top:${height}px;height:${bottom - crease}px`;
+    flap.innerHTML = '<div class="face front"><span class="shade"></span></div><div class="face back paper"><span class="shade"></span></div>';
+    const under = copy.cloneNode(true);
+    under.style.top = `${s.top - crease}px`;
+    flap.firstElementChild.prepend(under);
+    leaves[0].append(flap);
+  }
   document.body.append(box);
   return () => {
     const end = `rotateY(${forward ? -180 : 180}deg)`;
     const easing = 'cubic-bezier(.45,.05,.25,1)';
-    heavy ? sfx.riffle() : sfx.page();
+    const fold = flap ? 450 : 0;
+    if (flap) {
+      sfx.card();
+      flap.animate([{ transform: 'translateZ(1px) rotateX(0deg)' }, { transform: 'translateZ(1px) rotateX(180deg)' }], { duration: fold, easing, fill: 'forwards' });
+      flap.firstElementChild.animate([{ opacity: 1 }, { opacity: 1, offset: 0.97 }, { opacity: 0 }], { duration: fold, fill: 'forwards' });
+      flap.querySelectorAll('.shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: fold }));
+    }
+    setTimeout(() => (heavy ? sfx.riffle() : sfx.page()), fold);
     const runs = leaves.map((l, i) => {
       const duration = heavy ? (i ? 620 : 900) : 750;
-      const delay = i ? 260 + i * 95 : 0;
+      const delay = fold + (i ? 260 + i * 95 : 0);
       l.querySelectorAll('.shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration, delay, fill: 'both' }));
       return l.animate([{ transform: 'rotateY(0deg)' }, { transform: end, opacity: 1, offset: 0.88 }, { transform: end, opacity: 0 }], { duration, delay, easing, fill: 'both' }).finished;
     });
     Promise.all(runs).catch(() => {}).finally(() => box.remove());
   };
+}
+
+// The first page's length (--page-h). Every other page is one, two, three... of these, folded out as needed.
+function pageLength() {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--page-h)';
+  document.body.append(probe);
+  const h = probe.offsetHeight;
+  probe.remove();
+  return h;
+}
+
+// Make each page a whole number of page lengths, long enough for its writing and for the flags on its edge.
+// A page that grows later (a photo, the font arriving) and stops being a whole number gets fitted again.
+const regrow = new ResizeObserver((seen) => {
+  const base = pageLength();
+  if (seen.some((e) => { const n = e.target.offsetHeight / base; return Math.abs(n - Math.round(n)) * base > 2; })) fitPages();
+});
+function fitPages() {
+  const base = pageLength();
+  regrow.disconnect();
+  main.querySelectorAll('.book.journal .page, .rb-page').forEach((page) => {
+    regrow.observe(page);
+    page.style.minHeight = '';
+    const flags = page.parentElement.querySelector('.flags');
+    const need = Math.max(page.offsetHeight, flags ? flags.getBoundingClientRect().bottom - page.getBoundingClientRect().top + 30 : 0);
+    page.style.minHeight = `${Math.ceil((need - 2) / base) * base}px`;
+  });
 }
 
 // Page flags stuck to the book's edge: whatever is attached to the book does something, whatever lies around it is
@@ -180,6 +232,8 @@ async function start() {
   const { data } = await db.auth.getSession();
   session.user = data.session?.user ?? null;
   window.onhashchange = route;
+  addEventListener('resize', () => requestAnimationFrame(fitPages));
+  document.fonts?.ready.then(fitPages);
   if (!session.user) return showLogin();
   firstOpen = !location.hash.slice(2); // the cover only swings open when you start at the first page
   route();
@@ -275,6 +329,7 @@ function spreadScene() {
             <span class="stamp">${art.postStamp}</span>
             <span class="pm">${art.postmark('POSTED', 'DE → MY')}</span>
           </a>
+          <p class="blade-note" aria-hidden="true">${art.arrowToSword}The blade shall guide you</p>
           <span class="airmail"></span>
           <span class="page-doodle">${art.doodle(0)}</span>
         </div>

@@ -30,6 +30,7 @@
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .17 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grunge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --zigzag: conic-gradient(from 45deg at left, #0000, #000 1deg 90deg, #0000 91deg) left / 51% 6px repeat-y, conic-gradient(from -135deg at right, #0000, #000 1deg 90deg, #0000 91deg) right / 51% 6px repeat-y;
+  --page-h: max(460px, min(82svh, 740px)); /* the first page's length: every page is one, two, three... of these */
   color-scheme: light;
   accent-color: var(--seal);
 }
@@ -161,7 +162,7 @@ h1, h2 { font-weight: 400; }
 .leaf .face.cover { padding: 20% 11% 10%; }
 
 .book.spread {
-  display: flex; width: min(96vw, 1060px); height: min(82dvh, 740px); min-height: 460px;
+  display: flex; width: min(96vw, 1060px); height: var(--page-h);
   margin-top: max(2dvh, 8px);
 }
 .book.spread::before { content: ""; position: absolute; inset: -9px -10px; z-index: -1; border-radius: 10px; background: var(--cloth-deep) var(--grain); box-shadow: 0 30px 40px -16px #000d; }
@@ -197,7 +198,7 @@ h1, h2 { font-weight: 400; }
 .page-lemon { position: absolute; width: 22%; max-width: 90px; right: 12%; bottom: 14%; rotate: 12deg; animation: drift 10s ease-in-out infinite; }
 .page-tape { top: auto; bottom: 9%; left: 18%; width: 30%; rotate: -14deg; }
 .page-sprig { position: absolute; left: 8%; right: 8%; bottom: 5%; opacity: .9; }
-.page-doodle { position: absolute; width: 16%; top: 7%; left: 10%; rotate: -10deg; animation: drift 9s ease-in-out infinite; }
+.page-doodle { position: absolute; width: 16%; top: 9%; left: 34%; rotate: -10deg; animation: drift 9s ease-in-out infinite; }
 .ribbon {
   position: absolute; z-index: 4; bottom: -38px; left: 58%; min-height: 44px; padding: .35rem .8rem 1.05rem;
   border: 0; color: #fbe9e4; font: .72rem var(--type); letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
@@ -209,7 +210,7 @@ h1, h2 { font-weight: 400; }
 /* ---------- postcards journal ---------- */
 .book.journal { width: min(100%, 1120px); }
 .book.journal .page {
-  min-height: calc(100dvh - 24px); margin-right: 4px; border-radius: 0 10px 10px 0;
+  min-height: var(--page-h); margin-right: 4px; border-radius: 0 10px 10px 0;
   box-shadow: inset 26px 0 26px -18px #5a3e2a80, 3px 0 0 #ece2cd, 6px 2px 0 #e0d4bb, 0 22px 40px -10px #000c;
 }
 .flow { padding: .5rem 1.05rem 7rem 1.7rem; }
@@ -533,7 +534,6 @@ h1, h2 { font-weight: 400; }
   .cooking .ingredients li { flex: none; }
   .cooking .ingredients.right { order: -1; margin-bottom: -1rem; }
   .table-layout:not(.cooking) { min-height: calc(100dvh - 9rem); align-content: center; }
-  .table-layout:not(.cooking) .rb-page { min-height: 55dvh; }
 }
 button.ing {
   display: flex; flex-direction: column; align-items: center; gap: .15rem; width: 88px; padding: .25rem .1rem;
@@ -830,9 +830,6 @@ dialog button:disabled { opacity: .6; }
   .book.journal .flags.left { left: 4px; top: 96px; }
   .names-note { top: 40px; width: 38px; }
 }
-@media (max-width: 899px) {
-  .table-layout:not(.cooking) .rb-page { min-height: max(55dvh, 760px); } /* room for the flags and clips */
-}
 
 /* ---------- search box on a list page ---------- */
 .find { position: relative; display: block; margin: .3rem 0 1rem; color: var(--pencil); }
@@ -858,12 +855,29 @@ dialog button:disabled { opacity: .6; }
 
 /* ---------- the sword bookmark hanging in the middle of the first page; its chain runs up off the book ---------- */
 .sword-mark {
-  position: absolute; z-index: 6; left: 50%; top: -66px; width: 52px; padding: 0 8px; translate: -50% 0;
-  transform-origin: 50% 0; --tilt: -2deg; animation: sway 7s ease-in-out infinite; filter: drop-shadow(3px 7px 3px #0006);
+  position: absolute; z-index: 6; left: 50%; top: calc(var(--page-h) * -.139); padding: 0 8px; translate: -50% 0;
+  transform-origin: 50% 0; --tilt: -1.5deg; animation: sway 8s ease-in-out infinite; filter: drop-shadow(3px 7px 3px #0006);
 }
+.sword-mark .art { width: auto; height: calc(var(--page-h) * .71); } /* the blade reaches a little past the middle of the page */
 .sword-mark .k { stroke-width: 1.4px; }
-.sword-mark:hover, .sword-mark:focus-visible { --tilt: 5deg; }
-@media (min-width: 900px) { .sword-mark { width: 72px; top: -104px; } }
+.sword-mark:hover, .sword-mark:focus-visible { --tilt: 3deg; }
+.blade-note {
+  position: absolute; z-index: 1; top: 26%; left: max(15%, 46px); max-width: 62%; margin: 0; padding-left: 2.6em; rotate: -4deg;
+  font: 400 clamp(.8rem, 3.6vw, 1.3rem)/1.7 var(--script); color: var(--pencil);
+}
+.blade-note .arrow-to { position: absolute; left: -1.6em; top: -1.1em; width: 3.6em; }
+.blade-note .k { stroke: var(--pencil); stroke-width: 1.9px; }
+
+/* ---------- pages longer than the first page are folded out: a soft crease at every page length ---------- */
+.rb-page { min-height: var(--page-h); }
+.book.journal .page::after, .rb-page::after {
+  content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: var(--page-h); bottom: 0; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 1000' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%235a3e2a' stroke-width='1' vector-effect='non-scaling-stroke'%3E%3Cpath d='M0 3Q25 -1 50 4T100 2' stroke-opacity='.22' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M6 2L13 44M19 3L15 30M41 4L47 26M73 3L69 38M86 2L93 34M95 3L91 18' stroke-opacity='.11' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% var(--page-h) repeat-y,
+    repeating-linear-gradient(180deg, #5a3e2a59 0, #5a3e2a26 2px, #fffe 3px, #fff7 6px, #fff0 11px, #5a3e2a17 12px, #0000 46px, #0000 calc(var(--page-h) - 44px), #5a3e2a26 var(--page-h));
+}
+.leaf .flap { position: absolute; left: 0; right: 0; transform-origin: 50% 0; transform-style: preserve-3d; }
+.leaf .flap .face.back { transform: rotateX(180deg); }
 
 /* ---------- a page turning over: a copy of the old page lifts off the new one ---------- */
 .turn { position: fixed; inset: 0; z-index: 30; perspective: 2200px; pointer-events: none; }

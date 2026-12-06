@@ -285,14 +285,23 @@ const INGREDIENT_ART = {
 };
 export const ingredientArt = (kind) => INGREDIENT_ART[kind] ?? INGREDIENT_ART.jar;
 
-// The bookmark on the first page: a little silver sword on a chain, with a red stone in the guard. The chain runs
-// up off the top of the book, so it hangs from something you don't see.
-export const sword = svg('0 0 60 420', `
-  ${w(`<path d="M24 196h12l-1 176-5 40-5-40z" fill="${C.steel}"/><path d="M8 186c8 4 36 4 44 0l-2 10c-10 3-30 3-40 0z" fill="#8d969c"/>
-    <rect x="25" y="138" width="10" height="48" rx="3" fill="#4a3a30"/><circle cx="30" cy="128" r="9" fill="#8d969c"/>
-    <circle cx="30" cy="191" r="4.5" fill="${C.red}"/><path d="M27 100l3-9 3 9-3 9z" fill="#fffdf7"/>`)}
-  ${k(`${[0, 15, 30, 45, 60, 75].map((y, i) => `<ellipse cx="30" cy="${y + 6}" rx="${i % 2 ? 2.4 : 4.2}" ry="7"/>`).join('')}
-    <path d="M30 88v3M27 100l3-9 3 9-3 9zM30 109v10"/><circle cx="30" cy="128" r="9"/><circle cx="30" cy="128" r="3.5"/>
-    <rect x="25" y="138" width="10" height="48" rx="3"/><path d="M25 148l10 6M25 160l10 6M25 172l10 6" opacity=".6"/>
-    <path d="M8 186c8 4 36 4 44 0l-2 10c-10 3-30 3-40 0z"/><circle cx="30" cy="191" r="4.5"/>
-    <path d="M24 197l1 175 5 40 5-40 1-175"/><path d="M30 200v190" opacity=".45"/>`)}`, 'sword');
+// The bookmark on the first page: a long silver sword after Tolkien's Andúril, with seven stars between a crescent moon
+// and a rayed sun on the blade, an upswept guard and a teardrop pommel. Its chain runs up off the top of the book, so
+// it hangs from something you don't see.
+const STARS = [0, 1, 2, 3, 4, 5, 6].map((i) => `<circle cx="${30 + (i % 2 ? 1.6 : -1.6)}" cy="${262 + i * 10}" r="1.3"/>`).join('');
+export const sword = svg('0 0 60 640', `
+  ${w(`<path d="M25 224h10l-1 380-4 30-4-30z" fill="${C.steel}"/>
+    <path d="M4 206c6 6 14 10 26 10s20-4 26-10c-2 8-10 16-26 16S6 214 4 206z" fill="#8d969c"/>
+    <rect x="26" y="140" width="8" height="70" rx="3" fill="#3d3029"/>
+    <path d="M30 104c6 7 9 15 9 22a9 9 0 0 1-18 0c0-7 3-15 9-22z" fill="#8d969c"/>
+    <circle cx="30" cy="244" r="3.2" fill="${C.butter}"/><g fill="${C.iron}">${STARS}</g>`)}
+  ${k(`${[0, 16, 32, 48, 64, 80].map((y, i) => `<ellipse cx="30" cy="${y + 7}" rx="${i % 2 ? 2.4 : 4.2}" ry="7"/>`).join('')}
+    <path d="M30 94v10"/><path d="M30 104c6 7 9 15 9 22a9 9 0 0 1-18 0c0-7 3-15 9-22z"/>
+    <rect x="26" y="140" width="8" height="70" rx="3"/>${[150, 162, 174, 186, 198].map((y) => `<path d="M26 ${y}l8 6"/>`).join('')}
+    <path d="M4 206c6 6 14 10 26 10s20-4 26-10c-2 8-10 16-26 16S6 214 4 206z"/>
+    <path d="M25 224l1 380 4 30 4-30 1-380"/><path d="M30 350v250" opacity=".45"/>
+    <circle cx="30" cy="244" r="3.2"/><path d="M30 237v-3M30 251v3M23 244h-3M37 244h3M25 239l-2-2M35 239l2-2M25 249l-2 2M35 249l2 2"/>
+    <path d="M33 333a5 5 0 1 1 0-8a4 4 0 1 0 0 8z"/>`)}`, 'sword');
+
+// A pencilled arrow, drawn right to left, ending in a head pointing left.
+export const arrowToSword = svg('0 0 90 46', k(`<path d="M86 40C64 44 36 36 14 14"/><path d="M14 14l3 11M14 14l11 2"/>`), 'arrow-to');
