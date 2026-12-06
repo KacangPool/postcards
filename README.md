@@ -34,6 +34,8 @@ The app is a diary. Write your email on the **Name** line and your password on t
   - On a table, the **red seal** adds a recipe there. Open one: the recipe book lies in the middle and its ingredients around it. Tap an ingredient to highlight it in the recipe table, or tap a row in the table to see the ingredient.
   - One-time: run `schema-recipes.sql` in the Supabase SQL Editor (same way as `schema.sql`).
   - A recipe has one or more **parts** (Nasi Ayam: chicken, rice, soup, chili sauce, ginger sauce, veggies). Each part is a list of **steps**: what you do plus the ingredients you add (amount optional). Steps without ingredients at the start ("Preheat oven") appear above the table.
+- **Getting around:** two sticky notes on the book's edge (left in Postcards, right in the kitchen): **back** goes one page up, **home** to the first page.
+- **Play with it:** tilt the phone (or move the mouse) and the stickers, cookware and desk things shift like they're lying on the page. Drag stickers and desk things anywhere; this phone remembers where you put them. Push the top postcard of a pile sideways and it springs back. Drag the closed diary on the sign-in screen to turn it round and see its back. Steam rises from the pot, the pan and the mug, and flour puffs up when the kitchen opens.
 - **Sound:** pages rustle when they turn, the lock clicks, the seal thumps, the pot boils (Main dishes), the pan sizzles (Appetizers), the whisk beats (Desserts) and the dispenser pours (Drinks). The small **brass speaker** bottom-left turns sound off or on; the phone remembers your choice. Sounds start after your first tap (browsers require that).
 - Phone settings "Remove animations" gives a calm version without page turns or moving drawings.
 

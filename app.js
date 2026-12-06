@@ -3,6 +3,8 @@ import { today, daysBetween, statusOf, transitDays, stats, pick, piles } from '.
 import { recipeScene, newRecipe } from './recipes.js';
 import * as art from './art.js';
 import { sfx, sound } from './sound.js';
+import { place, turnable } from './tactile.js';
+import * as fx from './fx.js';
 
 const main = $('#main');
 const dialog = $('#edit');
@@ -37,6 +39,9 @@ async function route() {
   try {
     const scene = to === 'home' ? spreadScene() : to === 'postcards' ? await journalScene(arg) : await recipeScene(view, arg);
     await swap(current, { to, view, arg }, scene);
+    place(main);
+    fx.scan();
+    navNotes(to);
   } catch (err) {
     fail(err.message);
   }
@@ -71,6 +76,21 @@ async function swap(from, next, scene) {
   }
 }
 
+// Sticky notes on the book's edge: back one page (where the page's own back link points) and home.
+// Postcards keep them on the left (the name tabs are on the right), the kitchen on the right.
+function navNotes(to) {
+  const nav = $('#nav-notes');
+  nav.hidden = to === 'home';
+  nav.className = `nav-notes ${to === 'postcards' ? 'left' : 'right'}`;
+  const up = main.querySelector('.back-link') || main.querySelector('.to-diary, .kitchen-nav a');
+  const back = nav.querySelector('.back');
+  back.hidden = !up || up.getAttribute('href') === '#/';
+  if (up) {
+    back.href = up.getAttribute('href');
+    back.querySelector('small').textContent = up.textContent.trim();
+  }
+}
+
 const depth = (arg) => (!arg ? 0 : arg === 'people' ? 1 : 2); // postcards → everyone → one person
 
 async function start() {
@@ -92,10 +112,14 @@ const coverArt = () => `
 
 function showLogin() {
   $('#add').hidden = true;
+  $('#nav-notes').hidden = true;
   current = null;
   main.innerHTML = `
     <section class="scene desk login-scene">
       <form id="login" class="closed-book">
+        <span class="b3 back-cover" aria-hidden="true">${coverArt().replace('my diary', 'if found, please<br>return to me ♡')}</span>
+        <span class="b3 spine" aria-hidden="true"></span><span class="b3 edge right" aria-hidden="true"></span>
+        <span class="b3 edge top" aria-hidden="true"></span><span class="b3 edge bottom" aria-hidden="true"></span>
         <div class="first-page paper"><p class="dateline">${longDate()}</p></div>
         <div class="cover">
           ${coverArt()}
@@ -110,6 +134,7 @@ function showLogin() {
       </form>
     </section>`;
   const login = $('#login');
+  turnable(login);
   login.onsubmit = async (e) => {
     e.preventDefault();
     const btn = $('.lock-btn');
@@ -384,7 +409,7 @@ function journalHtml(arg) {
 }
 
 function mountJournal() {
-  main.querySelectorAll('.entry .open').forEach((b) => (b.onclick = () => openForm(cards.find((c) => c.id === b.dataset.id))));
+  main.querySelectorAll('.entry button.open').forEach((b) => (b.onclick = () => openForm(cards.find((c) => c.id === b.dataset.id))));
   // the cards land on their piles one by one, and the tabs slide out from between the pages
   main.querySelectorAll('.pile, .snap-stack').forEach((pl, i) => [...pl.children].forEach((c, k) => play(c, [
     { opacity: 0, transform: 'translate(-26px, -46px) rotate(-18deg) scale(1.08)' }, { opacity: 1, transform: 'none' },

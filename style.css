@@ -97,14 +97,14 @@ h1, h2 { font-weight: 400; }
   box-shadow: inset 14px 0 18px -14px #5a3e2a80, 3px 3px 0 #ece2cd, 6px 6px 0 #e0d4bb, 0 18px 30px -10px #000a;
   display: grid; place-items: center;
 }
-.cover {
+.cover, .back-cover {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
   padding: 14% 11% 10%; border-radius: 5px 14px 14px 5px; transform-origin: left center; backface-visibility: hidden;
   background-color: var(--cloth);
   background-image: var(--grain), repeating-linear-gradient(0deg, #ffffff07 0 1px, #0000 1px 3px), repeating-linear-gradient(90deg, #0000001a 0 1px, #0000 1px 3px), radial-gradient(90% 70% at 35% 25%, #456b57 0, #0000 70%);
   box-shadow: inset 12px 0 0 #00000030, inset 13px 0 0 #ffffff14, inset -2px 0 0 #ffffff12, 0 22px 34px -12px #000c;
 }
-.cover::before {
+.cover::before, .back-cover::before {
   content: ""; position: absolute; inset: 16px 16px 16px 26px; border-radius: 4px 10px 10px 4px; pointer-events: none;
   border: 2px solid #c9a45c99; box-shadow: inset 0 0 0 5px #0000, inset 0 0 0 6px #c9a45c55;
 }
@@ -744,6 +744,75 @@ dialog button:disabled { opacity: .6; }
   .ingredients li:nth-child(4n) { translate: 4px -4px; }
   .rb-page { padding: 1.8rem 2rem 2.4rem 3rem; }
 }
+
+/* ---------- sticky notes on the book's edge: back and home ---------- */
+.back-link, .to-diary, .kitchen-nav { display: none; } /* the notes replace the pages' own back links */
+.nav-notes { position: fixed; z-index: 15; top: 30vh; display: flex; flex-direction: column; gap: 12px; }
+.nav-notes.left { left: max(0px, calc(50% - 650px)); } /* on wide screens they sit right by the book's edge */
+.nav-notes.right { right: max(0px, calc(50% - 650px)); align-items: end; }
+.nav-note {
+  position: relative; display: block; width: 92px; min-height: 66px; padding: .55rem .6rem .45rem; color: var(--ink); text-decoration: none;
+  background: #fbe6a0 var(--grain); font: 400 1.1rem/1.1 var(--hand);
+  box-shadow: 0 8px 12px -8px #000b, inset 0 -14px 14px -14px #c9a45c80; transition: translate .25s cubic-bezier(.3, 1.4, .5, 1);
+}
+.nav-note[hidden] { display: none; }
+.nav-note b { font-weight: 400; }
+.nav-note small { display: block; margin-top: .15rem; font-size: .78rem; line-height: 1.15; color: var(--pencil); }
+.nav-note.home { background-color: #c9e4d6; }
+.nav-note::before { content: ""; position: absolute; top: -8px; width: 34px; height: 16px; background: #efe0bccc; mask: var(--zigzag); }
+.left .nav-note { padding-left: 32px; translate: -24px 0; rotate: -3deg; }
+.left .nav-note.home { rotate: 4deg; }
+.left .nav-note::before { left: 16px; rotate: -8deg; }
+.right .nav-note { padding-right: 32px; translate: 24px 0; rotate: 3deg; }
+.right .nav-note.home { rotate: -4deg; }
+.right .nav-note::before { right: 16px; rotate: 8deg; }
+.left .nav-note:hover, .left .nav-note:focus-visible { translate: -10px 0; }
+.right .nav-note:hover, .right .nav-note:focus-visible { translate: 10px 0; }
+@media (max-width: 899px) { /* phones: tucked further in, so less of the page is covered */
+  .nav-notes { top: auto; bottom: 22vh; }
+  .nav-note { width: 78px; min-height: 58px; font-size: 1rem; }
+  .left .nav-note { translate: -34px 0; padding-left: 38px; }
+  .right .nav-note { translate: 34px 0; padding-right: 38px; }
+  .nav-note small { display: none; }
+}
+
+/* ---------- tilt parallax: each layer moves by its own depth (--z) as the phone tilts; dragged things keep their offset ---------- */
+#main { --tx: 0; --ty: 0; }
+.sticker, .desk-props > *, .bookmark, .burner .ware, .station .item, .snap-stack {
+  translate: calc(var(--dx, 0px) + var(--tx) * var(--z, 5px)) calc(var(--dy, 0px) + var(--ty) * var(--z, 5px));
+}
+.desk-props > * { --z: 12px; }
+.desk-props.over > * { --z: 18px; }
+.sticker { --z: 9px; }
+.bookmark { --z: 4px; }
+.burner .ware { --z: 7px; }
+.snap-stack { --z: 3px; }
+.sticker, .desk-props:not(.over) > * { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; }
+.held { cursor: grabbing !important; scale: 1.06; z-index: 9 !important; }
+.pile-entry .open { touch-action: pan-y; } /* sideways pushes the top postcard, up and down still scrolls */
+
+/* ---------- the closed diary is a real 3D book: covers, spine and page edges; drag it to turn it ---------- */
+.login-scene { perspective: 1800px; }
+.closed-book {
+  perspective: none; transform-style: preserve-3d; cursor: grab; touch-action: none;
+  transform: rotateX(calc(var(--rx, 0deg) + var(--ty, 0) * 6deg)) rotateY(calc(var(--ry, 0deg) - var(--tx, 0) * 10deg));
+}
+.closed-book.turning { cursor: grabbing; }
+.closed-book .first-page { transform: translateZ(-1px); }
+.closed-book .cover { translate: 0 0 1px; }
+.closed-book .strap { transform: translateZ(3px); }
+.b3 { position: absolute; pointer-events: none; }
+.back-cover { transform-origin: center; transform: translateZ(-24px) rotateY(180deg); justify-content: center; text-align: center; }
+.back-cover .cover-title { font-size: clamp(1.2rem, 5vw, 1.6rem); line-height: 1.5; }
+.b3.spine { top: 0; bottom: 0; left: 0; width: 24px; transform-origin: left; transform: rotateY(90deg); background: var(--cloth-deep) var(--grain); border-radius: 3px; box-shadow: inset 0 0 0 2px #c9a45c55; }
+.b3.edge { background: repeating-linear-gradient(90deg, #f5eddb 0 1px, #dccfb3 1px 2.5px); }
+.b3.edge.right { top: 5px; bottom: 5px; right: 2px; width: 24px; transform-origin: right; transform: rotateY(-90deg); }
+.b3.edge.top, .b3.edge.bottom { left: 12px; right: 4px; height: 24px; background: repeating-linear-gradient(0deg, #f5eddb 0 1px, #dccfb3 1px 2.5px); }
+.b3.edge.top { top: 4px; transform-origin: top; transform: rotateX(-90deg); }
+.b3.edge.bottom { bottom: 4px; transform-origin: bottom; transform: rotateX(90deg); }
+
+/* ---------- particles (steam, oil, flour) are drawn on one canvas over the page ---------- */
+.fx { position: fixed; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
 
 /* ---------- motion ---------- */
 @keyframes sway { 0%, 100% { rotate: var(--tilt); } 50% { rotate: calc(var(--tilt) + 1.6deg); } }

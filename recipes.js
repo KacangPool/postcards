@@ -2,6 +2,7 @@ import { db, $, esc, upload, removeFiles, signedUrls, icon, play, calm } from '.
 import { recipeTable, ingredientKind, pick } from './logic.js';
 import * as art from './art.js';
 import { sfx } from './sound.js';
+import { puff } from './fx.js';
 
 // Main dishes and appetizers cook on the stove (left page); desserts and drinks sit on the table (right page).
 // Each one leads to its own kitchen table; origin is where that table zooms out of.
@@ -87,6 +88,7 @@ function stoveScene() {
     </section>`,
     mount(from) {
       main.querySelectorAll('.burner, .station').forEach((a) => a.addEventListener('click', () => VOICE[a.classList[1]]()));
+      setTimeout(() => main.querySelectorAll('.desk-props .flour').forEach((f) => puff(f, 30)), 400);
       if (from?.to === 'kitchen') return play(main.firstElementChild, [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none' }], { duration: 500 });
       main.querySelectorAll('.burner').forEach((b, i) => {
         const [x, y, r] = SET_DOWN[b.classList[1]];
@@ -108,6 +110,7 @@ function stoveScene() {
           { opacity: 1, transform: 'none' },
         ], { duration: 650, delay: 500 + s * 700 + i * 220, fill: 'backwards', easing: 'cubic-bezier(.35,.6,.3,1)' }));
         play(st.querySelector('.mess'), [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 900 + s * 700, fill: 'backwards' });
+        if (!s) setTimeout(() => puff(st.querySelector('.bowl'), 50), 1500); // the whisk sends up a little flour
         play(st.querySelector('.tag'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 1300 + s * 700, fill: 'backwards' });
       });
       main.querySelectorAll('.sticker, .kitchen-note').forEach((el, i) => play(el, [
