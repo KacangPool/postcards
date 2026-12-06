@@ -1,7 +1,20 @@
 // Run: node --test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { daysBetween, statusOf, transitDays, stats, recipeTable } from './logic.js';
+import { daysBetween, statusOf, transitDays, stats, recipeTable, splitReady } from './logic.js';
+
+test('splitReady takes the get-ready steps off the front only', () => {
+  const r = splitReady([
+    { action: 'Preheat oven', ingredients: [] },
+    { action: 'Panaskan minyak', ingredients: [''] },
+    { action: 'goreng', ingredients: ['ayam'] },
+    { action: 'rest 10 min', ingredients: [] },
+  ]);
+  assert.deepEqual(r.ready, ['Preheat oven', 'Panaskan minyak']);
+  assert.deepEqual(r.steps.map((s) => s.action), ['goreng', 'rest 10 min']);
+  assert.deepEqual(splitReady([{ action: '', ingredients: [] }]), { ready: [], steps: [{ action: '', ingredients: [] }] });
+  assert.deepEqual(splitReady([]).ready, []);
+});
 
 test('recipeTable reproduces the brownie card', () => {
   const t = recipeTable([

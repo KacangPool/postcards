@@ -76,19 +76,17 @@ async function swap(from, next, scene) {
   }
 }
 
-// Sticky notes on the book's edge: back one page (where the page's own back link points) and home.
-// Postcards keep them on the left (the name tabs are on the right), the kitchen on the right.
+// Page flags stuck to the book's edge, like the name tabs: whatever is attached to the book does something,
+// whatever lies around it is decoration. Back goes one page up (where the page's own back link points), home to
+// the first page. Postcards flag the left edge (the name tabs own the right), the kitchen the right edge.
 function navNotes(to) {
-  const nav = $('#nav-notes');
-  nav.hidden = to === 'home';
-  nav.className = `nav-notes ${to === 'postcards' ? 'left' : 'right'}`;
+  if (to === 'home') return;
+  const book = main.querySelector('.book.journal, .cook-book, .recipe-book');
   const up = main.querySelector('.back-link') || main.querySelector('.to-diary, .kitchen-nav a');
-  const back = nav.querySelector('.back');
-  back.hidden = !up || up.getAttribute('href') === '#/';
-  if (up) {
-    back.href = up.getAttribute('href');
-    back.querySelector('small').textContent = up.textContent.trim();
-  }
+  if (!book) return;
+  const back = up && up.getAttribute('href') !== '#/'
+    ? `<a class="flag back" href="${up.getAttribute('href')}" aria-label="Back to ${esc(up.textContent.trim())}">&larr; back</a>` : '';
+  book.insertAdjacentHTML('beforeend', `<nav class="flags ${to === 'postcards' ? 'left' : 'right'}" aria-label="Go back">${back}<a class="flag home" href="#/" aria-label="Home: the first page">home</a></nav>`);
 }
 
 const depth = (arg) => (!arg ? 0 : arg === 'people' ? 1 : 2); // postcards → everyone → one person
@@ -112,7 +110,6 @@ const coverArt = () => `
 
 function showLogin() {
   $('#add').hidden = true;
-  $('#nav-notes').hidden = true;
   current = null;
   main.innerHTML = `
     <section class="scene desk login-scene">

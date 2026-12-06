@@ -1,6 +1,9 @@
 -- Recipes (v2). Run once in Supabase: SQL Editor -> New query -> paste all -> Run.
 -- components holds the dish's parts as JSON:
---   [{ "name": "Chili sauce", "steps": [{ "action": "blend", "ingredients": ["10 dried chilies", "3 shallots"] }] }]
+--   [{ "name": "Chili sauce", "tool": "Blender", "method": "Kisar",
+--      "prep": [{ "item": "3 shallots", "cut": "Hiris" }],
+--      "steps": [{ "action": "blend", "ingredients": ["10 dried chilies", "3 shallots"] }] }]
+-- tool, method and prep are optional and need no change to the table (it's JSON).
 
 create table recipes (
   id uuid primary key default gen_random_uuid(),

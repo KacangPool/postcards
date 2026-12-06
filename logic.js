@@ -56,6 +56,14 @@ export function recipeTable(steps) {
   return { prep: steps.slice(0, first).map((s) => s.action), cols: cols.length, rows };
 }
 
+// The steps at the start that add nothing ("Preheat oven", "Panaskan minyak") are the get-ready list
+// shown above the table; the editor keeps them in their own box.
+export function splitReady(steps) {
+  const n = steps.findIndex((s) => s.ingredients.some((x) => x.trim()) || !s.action.trim());
+  const k = n === -1 ? steps.length : n;
+  return { ready: steps.slice(0, k).map((s) => s.action), steps: steps.slice(k) };
+}
+
 export function stats(cards) {
   const days = cards.map(transitDays).filter((d) => d !== null);
   if (!days.length) return null;

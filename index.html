@@ -31,10 +31,6 @@
   <button id="add" class="seal" hidden aria-label="Add">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
   </button>
-  <nav id="nav-notes" class="nav-notes" hidden aria-label="Go back">
-    <a class="nav-note back" href="#/"><b>&larr; back</b><small></small></a>
-    <a class="nav-note home" href="#/"><b>home</b><small>first page</small></a>
-  </nav>
   <button id="sound" class="sound-toggle" type="button" aria-label="Sound" aria-pressed="true">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
   </button>
@@ -52,7 +48,7 @@
         </select>
       </label>
       <label class="photo">Photo of the dish<img id="recipe-photo" alt="" hidden><input type="file" accept="image/*" name="photo"><span class="pick"></span></label>
-      <p class="hint">Each step is an action plus the ingredients it adds. Steps with no ingredients at the start, like "Preheat oven", go above the table. Dishes with several parts (chicken, rice, sauces) get one part each.</p>
+      <p class="hint">Each part says what it's cooked in and how, what to get ready first (preheat, heat the oil), what to cut and how, then the steps: an action plus the ingredients it adds. Dishes with several parts (chicken, rice, sauces) get one part each.</p>
       <div id="parts"></div>
       <button type="button" id="add-part">Add a part: sauce, side, soup…</button>
       <label>Notes <textarea name="notes" rows="3" placeholder="Tips, where the recipe is from, what to change next time"></textarea></label>

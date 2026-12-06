@@ -192,8 +192,11 @@ The back of a postcard or a notebook page: paper with grain, cursive title, type
 ### Seal
 The fixed add button: a 66px irregular wax disc in seal red with an inner ring and a plus. Tilts on hover, presses on active. One per screen, bottom right.
 
-### Navigation notes
-Two sticky notes taped to the book's edge, fixed at the side: yellow **back** (where the page's own back link points, labelled with it) and sage **home**. Left side in Postcards (the name tabs own the right edge), right side in the kitchen; hidden on the first page. On phones they tuck further in and drop the small label. They replace the old in-page back links, which stay in the markup but are hidden.
+### Page flags (back and home)
+Translucent index flags (pink back, green home, multiply blend) stuck to the book's own edge, half over the page, like the name tabs. Postcards flag the left edge (the name tabs own the right), the kitchen books the right. Hidden on the first page; back is hidden when it would also go to the first page. The rule they set: whatever is attached to the book is a control, whatever lies around it on the desk or counter is decoration. They replace the old in-page back links, which stay in the markup but are hidden.
+
+### Tool, method and cutting board
+On a recipe page each part opens with what it is cooked in (a pebble-shaped label, "in the Kuali") and how (a peach highlighter label, "goreng"), then a wooden cutting board titled *Preparation* listing each ingredient with its cut in seal red, then the get-ready rows and the table.
 
 ### Depth and touch
 Tilt (deviceorientation, or the mouse on a computer) sets `--tx`/`--ty` (-1..1) on `#main`; each layer moves by its own `--z` (book 0, postcard piles 3px, bookmark 4px, cookware 7px, stickers 9px, desk things 12px, flour over the book 18px), plus any `--dx`/`--dy` from dragging. Draggable: stickers and desk things, saved per device (`diary-places`). Pile tops spring back with a damped spring (k .07, damping .84). The closed diary is a CSS 3D box (covers, spine, three page edges, 24px thick); drag turns it, release eases it home. Particles (steam, oil spits, flour) share one canvas above the book (z 5). All of it is off under reduced motion.

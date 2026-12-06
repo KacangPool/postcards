@@ -1,5 +1,5 @@
 import { db, $, esc, upload, removeFiles, signedUrls, icon, play, calm } from './shared.js';
-import { recipeTable, ingredientKind, pick } from './logic.js';
+import { recipeTable, ingredientKind, pick, splitReady } from './logic.js';
 import * as art from './art.js';
 import { sfx } from './sound.js';
 import { puff } from './fx.js';
@@ -30,6 +30,13 @@ let draft = null; // recipe open in the editor
 let currentCat = 'main';
 
 const partName = (c, r) => c.name || r.name;
+
+// Suggestions in the editor (anything else can be typed): what it's cooked in, how, and how things are cut.
+const TOOLS = ['Kuali', 'Periuk', 'Kuali leper (pan)', 'Periuk nasi', 'Pengukus', 'Oven', 'Air fryer', 'Pemanggang', 'Loyang', 'Blender', 'Lesung batu', 'Mangkuk', 'Jag'];
+const METHODS = ['Rebus', 'Goreng', 'Goreng celup', 'Tumis', 'Kukus', 'Bakar', 'Panggang', 'Celur', 'Masak lemak', 'Gulai', 'Perap', 'Gaul', 'Kacau', 'Bancuh', 'Kisar'];
+const CUTS = ['Dadu', 'Hiris', 'Hiris nipis', 'Cincang', 'Potong', 'Potong kecil', 'Belah dua', 'Mayang', 'Parut', 'Tumbuk', 'Kisar / blend', 'Ketuk', 'Kopek', 'Siat', 'Rendam', 'Basuh'];
+const list = (id, items) => `<datalist id="${id}">${items.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`;
+form.insertAdjacentHTML('beforeend', list('tools', TOOLS) + list('methods', METHODS) + list('cuts', CUTS));
 const count = (n) => `${n} recipe${n === 1 ? '' : 's'}`;
 
 // view: 'recipes' (the stove, or a category's table) or 'recipe' (one dish on its table)
@@ -144,6 +151,19 @@ function tableHtml(steps, found) {
   </table></div>`;
 }
 
+// What the part is cooked in and how, as two labels: "in the kuali · goreng".
+function howHtml(c) {
+  if (!c.tool && !c.method) return '';
+  return `<p class="how">${c.tool ? `<span class="tool-tag"><small>in the</small> ${esc(c.tool)}</span>` : ''}${c.method ? `<span class="method-tag">${esc(c.method)}</span>` : ''}</p>`;
+}
+
+// Preparation on a cutting board, before any cooking: what to cut and how.
+function prepHtml(c) {
+  const items = (c.prep ?? []).filter((p) => p.item?.trim());
+  if (!items.length) return '';
+  return `<div class="prep-board"><h3>Preparation</h3><ul>${items.map((p) => `<li><span>${esc(p.item)}</span><span class="dots"></span>${p.cut ? `<b class="cut">${esc(p.cut)}</b>` : ''}</li>`).join('')}</ul></div>`;
+}
+
 function indexPage(cat) {
   const c = CATEGORIES[cat];
   const list = recipes.filter((r) => r.category === cat);
@@ -170,7 +190,7 @@ function recipePage(r, found) {
         ? `<ul>${r.components.map((c, i) => `<li><button class="node" data-jump="${i}">${esc(partName(c, r))}</button>${chain(c)}</li>`).join('')}</ul>`
         : r.components.map(chain).join('')}
     </li></ul>
-    ${r.components.map((c, i) => `<section id="part-${i}">${many ? `<h2>${esc(partName(c, r))}</h2>` : ''}${tableHtml(c.steps, found)}</section>`).join('')}
+    ${r.components.map((c, i) => `<section id="part-${i}">${many ? `<h2>${esc(partName(c, r))}</h2>` : ''}${howHtml(c)}${prepHtml(c)}${tableHtml(c.steps, found)}</section>`).join('')}
     ${r.notes ? `<section class="notes"><h2>Notes</h2><p>${esc(r.notes)}</p></section>` : ''}
     <button class="pencil-btn" id="edit-recipe" type="button">edit this recipe</button>`;
 }
@@ -239,7 +259,12 @@ export const newRecipe = () => openEditor({ category: currentCat });
 
 function openEditor(r) {
   draft = structuredClone(r);
-  if (!draft.components?.length) draft.components = [{ name: '', steps: [{ action: '', ingredients: [] }] }];
+  if (!draft.components?.length) draft.components = [{ name: '', steps: [] }];
+  for (const c of draft.components) { // the get-ready steps go in their own box while editing
+    Object.assign(c, splitReady(c.steps));
+    c.prep ??= [];
+    if (!c.steps.length) c.steps.push({ action: '', ingredients: [] });
+  }
   form.title.value = draft.name ?? '';
   form.category.value = draft.category;
   form.notes.value = draft.notes ?? '';
@@ -260,6 +285,22 @@ function renderParts() {
         <input data-c="${ci}" data-f="name" value="${esc(c.name)}" placeholder="${many ? 'Part name, e.g. Chili sauce' : 'Part name (optional)'}" aria-label="Part name">
         ${many ? `<button type="button" data-del-part="${ci}" class="icon-btn" aria-label="Remove this part">${icon.close}</button>` : ''}
       </div>
+      <div class="how-row">
+        <input data-c="${ci}" data-f="tool" list="tools" value="${esc(c.tool ?? '')}" placeholder="Cooked in: kuali, periuk…" aria-label="What it's cooked in">
+        <input data-c="${ci}" data-f="method" list="methods" value="${esc(c.method ?? '')}" placeholder="How: rebus, goreng…" aria-label="How it's cooked">
+      </div>
+      <p class="sub">Get ready</p>
+      <textarea data-c="${ci}" data-f="ready" rows="2" placeholder="One per line, e.g. Preheat oven 180°C, Panaskan minyak" aria-label="Get ready, one per line">${esc(c.ready.join('\n'))}</textarea>
+      <p class="sub">Preparation</p>
+      <datalist id="ings-${ci}">${[...new Set(c.steps.flatMap((s) => s.ingredients).map((x) => x.trim()).filter(Boolean))].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+      ${c.prep.map((p, pi) => `
+        <div class="prep-row">
+          <input data-c="${ci}" data-p="${pi}" data-f="item" list="ings-${ci}" value="${esc(p.item)}" placeholder="Ingredient" aria-label="Ingredient to prepare">
+          <input data-c="${ci}" data-p="${pi}" data-f="cut" list="cuts" value="${esc(p.cut)}" placeholder="dadu, hiris…" aria-label="How to cut it">
+          <button type="button" data-del-prep="${ci}/${pi}" class="icon-btn" aria-label="Remove this preparation">${icon.close}</button>
+        </div>`).join('')}
+      <button type="button" class="add-step" data-add-prep="${ci}">${icon.plus}Preparation</button>
+      <p class="sub">Steps</p>
       ${c.steps.map((s, si) => `
         <div class="step">
           <span class="num">${si + 1}</span>
@@ -275,7 +316,11 @@ function renderParts() {
 
 partsBox.oninput = (e) => {
   const { c, s, f } = e.target.dataset;
-  if (f === 'name') draft.components[c].name = e.target.value;
+  const { p } = e.target.dataset;
+  if (f === 'tool' || f === 'method') draft.components[c][f] = e.target.value;
+  else if (f === 'ready') draft.components[c].ready = e.target.value.split('\n');
+  else if (f === 'item' || f === 'cut') draft.components[c].prep[p][f] = e.target.value;
+  else if (f === 'name') draft.components[c].name = e.target.value;
   else if (f === 'action') draft.components[c].steps[s].action = e.target.value;
   else if (f === 'ingredients') draft.components[c].steps[s].ingredients = e.target.value.split('\n');
 };
@@ -283,6 +328,11 @@ partsBox.oninput = (e) => {
 partsBox.onclick = (e) => {
   const d = e.target.closest('button')?.dataset ?? {}; // the tap may land on the icon inside
   if (d.addStep !== undefined) draft.components[d.addStep].steps.push({ action: '', ingredients: [] });
+  else if (d.addPrep !== undefined) draft.components[d.addPrep].prep.push({ item: '', cut: '' });
+  else if (d.delPrep) {
+    const [ci, pi] = d.delPrep.split('/');
+    draft.components[ci].prep.splice(pi, 1);
+  }
   else if (d.delStep) {
     const [ci, si] = d.delStep.split('/');
     draft.components[ci].steps.splice(si, 1);
@@ -294,7 +344,7 @@ partsBox.onclick = (e) => {
 };
 
 $('#add-part').onclick = () => {
-  draft.components.push({ name: '', steps: [{ action: '', ingredients: [] }] });
+  draft.components.push({ name: '', ready: [], prep: [], steps: [{ action: '', ingredients: [] }] });
   renderParts();
   partsBox.lastElementChild.querySelector('input').focus();
 };
@@ -313,11 +363,14 @@ form.onsubmit = async (e) => {
   const components = draft.components
     .map((c) => ({
       name: c.name.trim(),
-      steps: c.steps
+      tool: c.tool?.trim() || undefined,
+      method: c.method?.trim() || undefined,
+      prep: c.prep.map((p) => ({ item: p.item.trim(), cut: p.cut.trim() })).filter((p) => p.item),
+      steps: [...c.ready.map((a) => ({ action: a, ingredients: [] })), ...c.steps]
         .map((s) => ({ action: s.action.trim(), ingredients: s.ingredients.map((x) => x.trim()).filter(Boolean) }))
         .filter((s) => s.action || s.ingredients.length),
     }))
-    .filter((c) => c.name || c.steps.length);
+    .filter((c) => c.name || c.steps.length || c.prep.length);
   const row = { name: form.title.value.trim(), category: form.category.value, notes: form.notes.value.trim() || null, components };
   let added = null;
   try {
