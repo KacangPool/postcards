@@ -99,3 +99,12 @@ test('piles: one per person, newest arrival first, at most 3 cards shown', async
   assert.deepEqual(got.map((p) => [p.id, p.count, p.top.map((x) => x.id)]), [['abah', 1, [5]], ['mama', 4, [2, 4, 3]]]);
   assert.deepEqual(piles([]), []);
 });
+
+test('dishIngredients: cutting board and steps merged, notes in brackets ignored, mixes made earlier left out', async () => {
+  const { dishIngredients } = await import('./logic.js');
+  const got = dishIngredients([{
+    prep: [{ item: 'Ayam ( kunyit, garam )', cut: 'Goreng' }, { item: 'Serai', cut: 'Hiris' }],
+    steps: [{ action: 'Tumis', ingredients: ['Serai'] }, { action: 'Tumis', ingredients: ['Blend mix'] }, { action: 'Tambah', ingredients: ['ayam', 'Garam'] }],
+  }]);
+  assert.deepEqual(got.map((x) => x.text), ['Ayam', 'Serai', 'Garam']);
+});

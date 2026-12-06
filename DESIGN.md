@@ -192,8 +192,14 @@ The back of a postcard or a notebook page: paper with grain, cursive title, type
 ### Seal
 The fixed add button: a 66px irregular wax disc in seal red with an inner ring and a plus. Tilts on hover, presses on active. One per screen, bottom right.
 
-### Page flags (back and home)
-Translucent index flags (pink back, green home, multiply blend) stuck to the book's own edge, half over the page, like the name tabs. Postcards flag the left edge (the name tabs own the right), the kitchen books the right. Hidden on the first page; back is hidden when it would also go to the first page. The rule they set: whatever is attached to the book is a control, whatever lies around it on the desk or counter is decoration. They replace the old in-page back links, which stay in the markup but are hidden.
+### Page flags and clips
+Translucent index flags stand on end (vertical text, like the name tabs) on the book's own edge; the book leaves a 26px margin on that side so only a sliver lies on the page. Colours: pink back, green home, orange for the other section, and one per recipe table (peach main, yellow appetizer, lilac dessert, blue drinks). Postcards flag the left edge (the name tabs own the right, topped by a butter "Names" note sticking out a little further); the kitchen books the right. Back follows where you came from (a person's page goes back to the postcards page or the list of names). Below a gap, wooden pegs (groove between the jaws, steel spring at the top) do something with the page: search, print, manual; the manual peg is bigger and sticks out further. The rule they set: whatever is attached to the book is a control, whatever lies around it on the desk or counter is decoration. The old in-page back links stay in the markup but are hidden.
+
+### The sword bookmark and the closed diary
+A small silver sword with a red stone in its guard hangs in the first page's gutter on a chain that runs up off the book; it opens the diary's manual. The closed diary on the sign-in page wears the same things on its edges: three flags and two name tabs between the pages, two wooden pegs, the sword's handle above the top edge and a gold ribbon out of the bottom.
+
+### Page turns
+`liftPage` copies the page you leave (the whole scene, clipped to that page) onto a leaf over the new page, which is already rendered underneath, and turns it over its spine: forward to the left, back to the right. The wide journal turns only the half next to its gutter. Pages sit in book order (kitchen before the first page, postcards after it, deeper pages later); a jump between the kitchen and the postcards adds five blank leaves riffling after it, with a riffle sound.
 
 ### Tool, method and cutting board
 On a recipe page each part opens with what it is cooked in (a pebble-shaped label, "in the Kuali") and how (a peach highlighter label, "goreng"), then a wooden cutting board titled *Preparation* listing each ingredient with its cut in seal red, then the get-ready rows and the table.

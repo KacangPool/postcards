@@ -64,6 +64,27 @@ export function splitReady(steps) {
   return { ready: steps.slice(0, k).map((s) => s.action), steps: steps.slice(k) };
 }
 
+// One ingredient, however it's written: "Ayam ( kunyit, garam )" on the cutting board is the "Ayam" in the table.
+export const ingredientKey = (text) => String(text).replace(/\(.*?\)/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+// Something made in an earlier step ("Blend mix", "adunan"), not a thing you buy: it gets no drawing on the table.
+// shortcut: guesses from the words; if a real ingredient gets caught, give it another name or add a "made earlier" mark.
+export const isMadeEarlier = (text) => /\b(mix|mixture|blend|blended|campuran|adunan|batter|dough|doh)\b/i.test(text);
+
+// Every ingredient a dish needs, once each, in the order you meet them: the cutting board first, then the steps.
+// -> [{ key, text }]
+export function dishIngredients(components) {
+  const seen = new Map();
+  const add = (t) => {
+    const key = ingredientKey(t);
+    if (key && !seen.has(key) && !isMadeEarlier(t)) seen.set(key, { key, text: String(t).replace(/\(.*?\)/g, '').trim() });
+  };
+  for (const c of components) {
+    for (const p of c.prep ?? []) add(p.item ?? '');
+    for (const s of c.steps) s.ingredients.forEach(add);
+  }
+  return [...seen.values()];
+}
+
 export function stats(cards) {
   const days = cards.map(transitDays).filter((d) => d !== null);
   if (!days.length) return null;

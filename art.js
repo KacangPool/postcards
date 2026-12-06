@@ -284,3 +284,15 @@ const INGREDIENT_ART = {
   jar: I(`${w(`<rect x="16" y="18" width="32" height="38" rx="6" fill="#efe3c8"/><rect x="18" y="10" width="28" height="8" rx="2" fill="${C.sage}"/><rect x="20" y="30" width="24" height="12" fill="#d9b98a"/>`)}${k(`<rect x="16" y="18" width="32" height="38" rx="6"/><rect x="18" y="10" width="28" height="8" rx="2"/><rect x="20" y="30" width="24" height="12"/>`)}`),
 };
 export const ingredientArt = (kind) => INGREDIENT_ART[kind] ?? INGREDIENT_ART.jar;
+
+// The bookmark on the first page: a little silver sword on a chain, with a red stone in the guard. The chain runs
+// up off the top of the book, so it hangs from something you don't see.
+export const sword = svg('0 0 60 420', `
+  ${w(`<path d="M24 196h12l-1 176-5 40-5-40z" fill="${C.steel}"/><path d="M8 186c8 4 36 4 44 0l-2 10c-10 3-30 3-40 0z" fill="#8d969c"/>
+    <rect x="25" y="138" width="10" height="48" rx="3" fill="#4a3a30"/><circle cx="30" cy="128" r="9" fill="#8d969c"/>
+    <circle cx="30" cy="191" r="4.5" fill="${C.red}"/><path d="M27 100l3-9 3 9-3 9z" fill="#fffdf7"/>`)}
+  ${k(`${[0, 15, 30, 45, 60, 75].map((y, i) => `<ellipse cx="30" cy="${y + 6}" rx="${i % 2 ? 2.4 : 4.2}" ry="7"/>`).join('')}
+    <path d="M30 88v3M27 100l3-9 3 9-3 9zM30 109v10"/><circle cx="30" cy="128" r="9"/><circle cx="30" cy="128" r="3.5"/>
+    <rect x="25" y="138" width="10" height="48" rx="3"/><path d="M25 148l10 6M25 160l10 6M25 172l10 6" opacity=".6"/>
+    <path d="M8 186c8 4 36 4 44 0l-2 10c-10 3-30 3-40 0z"/><circle cx="30" cy="191" r="4.5"/>
+    <path d="M24 197l1 175 5 40 5-40 1-175"/><path d="M30 200v190" opacity=".45"/>`)}`, 'sword');

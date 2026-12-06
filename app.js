@@ -1,5 +1,5 @@
-import { configured, db, session, $, esc, fmt, upload, removeFiles, signedUrls, icon, play, wait, turnLeaf, calm } from './shared.js';
-import { today, daysBetween, statusOf, transitDays, stats, pick, piles } from './logic.js';
+import { configured, db, session, $, esc, fmt, upload, removeFiles, signedUrls, icon, play, wait, turnLeaf, calm, findBox, mountFind } from './shared.js';
+import { today, daysBetween, statusOf, transitDays, stats, pick, piles, LOST_AFTER_DAYS } from './logic.js';
 import { recipeScene, newRecipe } from './recipes.js';
 import * as art from './art.js';
 import { sfx, sound } from './sound.js';
@@ -29,67 +29,151 @@ function fail(message) {
   main.innerHTML = `<section class="scene desk"><p class="msg error">${esc(message)}</p></section>`;
 }
 
-// ---------- navigation: #/ (spread), #/postcards, #/postcards/people, #/postcards/<person>, #/recipes, #/recipes/<category>, #/recipe/<id> ----------
+// ---------- navigation: #/ (spread), #/manual, #/postcards[/people|/<person>|/manual], #/recipes[/<category>|/all|/manual], #/recipe/<id>
+// A third part "find" (#/postcards/people/find, #/recipes/main/find) opens the page with its search box ready.
 
 async function route() {
   if (!session.user) return showLogin();
-  const [view = '', arg] = location.hash.slice(2).split('/');
+  const [view = '', arg, sub] = location.hash.slice(2).split('/');
   const to = view === 'postcards' ? 'postcards' : view === 'recipes' || view === 'recipe' ? 'kitchen' : 'home';
-  $('#add').hidden = !(to === 'postcards' || (view === 'recipes' && arg));
+  const next = { to, view, arg, sub, hash: location.hash || '#/', prev: current?.hash ?? '' };
+  $('#add').hidden = !((to === 'postcards' && arg !== 'manual') || (view === 'recipes' && arg && arg !== 'manual'));
   try {
-    const scene = to === 'home' ? spreadScene() : to === 'postcards' ? await journalScene(arg) : await recipeScene(view, arg);
-    await swap(current, { to, view, arg }, scene);
+    const scene = view === 'manual' ? manualScene() : to === 'home' ? spreadScene() : to === 'postcards' ? await journalScene(arg) : await recipeScene(view, arg);
+    await swap(current, next, scene);
     place(main);
     fx.scan();
-    navNotes(to);
+    navNotes(next);
+    if (sub === 'find') main.querySelector('.find input')?.focus();
   } catch (err) {
     fail(err.message);
   }
 }
 
-// Leaving and arriving animations. The spread's pages turn over the gutter towards the side you chose:
-// left (Recipes) turns the left page over to the right, right (Postcards) turns the right page to the left.
+// Where each page lies in the book, front to back: the kitchen before the first page, the postcards after it.
+// Inside a section, going deeper turns forward. Leaving for the other section flips through many pages at once.
+const TABLES = ['main', 'appetizer', 'dessert', 'drinks'];
+function pos(r) {
+  if (r.view === 'manual') return 0.5;
+  if (r.to === 'home') return 0;
+  if (r.to === 'postcards') return { '': 10, people: 11, manual: 13 }[r.arg ?? ''] ?? 12;
+  if (r.view === 'recipe') return -40;
+  return { '': -60, all: -55, manual: -30 }[r.arg ?? ''] ?? -54 + TABLES.indexOf(r.arg);
+}
+
 async function swap(from, next, scene) {
-  const was = from?.to;
-  const now = next.to;
-  if (was === 'home' && now === 'postcards') await turnLeaf($('.page.right'), { from: 0, to: -180, duration: 750 });
-  if (was === 'home' && now === 'kitchen') await turnLeaf($('.page.left'), { from: 0, to: 180, duration: 750 });
-  if (was === 'postcards' && now === 'postcards' && depth(next.arg) > depth(from.arg)) await turnLeaf($('.journal .page'), { from: 0, to: -180, duration: 650 });
+  const turn = from && from.hash !== next.hash ? liftPage(from, next) : null; // a copy of the page you leave, ready to turn over
   main.innerHTML = scene.html;
   window.scrollTo(0, 0);
   current = next;
   scene.mount?.(from);
   const el = main.firstElementChild;
-  if (now === 'home' && firstOpen) {
-    firstOpen = false;
-    openCover();
-  } else if (now === 'home' && (was === 'postcards' || was === 'kitchen')) {
-    const page = $(was === 'postcards' ? '.page.right' : '.page.left');
-    const other = $(was === 'postcards' ? '.page.left' : '.page.right');
-    turnLeaf(page, { from: was === 'postcards' ? -180 : 180, to: 0, back: other, duration: 750 });
-  } else if (now === 'kitchen' && was !== 'kitchen' && next.arg) { // the stove sets its own table
-    play(el, [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(120% at 50% 50%)' }], { duration: 800, easing: 'cubic-bezier(.6,0,.3,1)' });
-  } else if (now === 'postcards' && was !== 'postcards') {
+  if (next.to === 'home' && next.view !== 'manual' && firstOpen) openCover();
+  firstOpen = false;
+  turn?.();
+  if (next.to === 'postcards' && from?.to !== 'postcards') {
     el.querySelectorAll('.entry').forEach((e, i) => play(e, [{ opacity: 0, transform: 'translateY(14px) rotate(-1deg)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 120 + i * 70, fill: 'backwards' }));
-  } else if (now !== 'kitchen') {
+  } else if (!turn && !from) {
     play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
   }
 }
 
-// Page flags stuck to the book's edge, like the name tabs: whatever is attached to the book does something,
-// whatever lies around it is decoration. Back goes one page up (where the page's own back link points), home to
-// the first page. Postcards flag the left edge (the name tabs own the right), the kitchen the right edge.
-function navNotes(to) {
-  if (to === 'home') return;
-  const book = main.querySelector('.book.journal, .cook-book, .recipe-book');
-  const up = main.querySelector('.back-link') || main.querySelector('.to-diary, .kitchen-nav a');
-  if (!book) return;
-  const back = up && up.getAttribute('href') !== '#/'
-    ? `<a class="flag back" href="${up.getAttribute('href')}" aria-label="Back to ${esc(up.textContent.trim())}">&larr; back</a>` : '';
-  book.insertAdjacentHTML('beforeend', `<nav class="flags ${to === 'postcards' ? 'left' : 'right'}" aria-label="Go back">${back}<a class="flag home" href="#/" aria-label="Home: the first page">home</a></nav>`);
+// The page you were on, lifted off the book: the new page is already lying underneath, and the copy turns over
+// to show it (forward: it turns to the left, back: to the right). Far jumps riffle through a stack of pages first.
+function liftPage(from, next) {
+  if (calm.matches) return null;
+  const a = pos(from), b = pos(next);
+  const forward = b >= a;
+  const heavy = (a < 0 && b >= 10) || (a >= 10 && b < 0); // kitchen <-> postcards: the other end of the book
+  const pages = [...main.querySelectorAll('.book .page, .rb-page')];
+  const page = forward ? pages.at(-1) : pages[0];
+  const scene = main.firstElementChild;
+  if (!page || !scene) return null;
+  let { left, right, top: t, bottom } = page.getBoundingClientRect();
+  if (page.matches('.book.journal .page') && matchMedia('(min-width: 900px)').matches) { // drawn as a spread: turn one half over the gutter
+    if (forward) left = (left + right) / 2; else right = (left + right) / 2;
+  }
+  const r = { left, right, width: right - left, top: t, bottom };
+  const top = Math.max(r.top, 0);
+  const height = Math.min(r.bottom, innerHeight) - top;
+  if (height < 60) return null;
+  const s = scene.getBoundingClientRect();
+  const copy = scene.cloneNode(true);
+  copy.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+  copy.querySelectorAll('.desk-props, .props, .flags, .names-note, .ingredients').forEach((x) => x.remove());
+  copy.style.cssText = `position:absolute;margin:0;left:${s.left - r.left}px;top:${s.top - top}px;width:${s.width}px;height:${s.height}px`;
+  const box = document.createElement('div');
+  box.className = 'turn';
+  box.style.perspectiveOrigin = `${forward ? r.left : r.right}px 50%`;
+  const leaf = (front, i) => { // the page you leave on top, the riffled pages under it
+    const l = document.createElement('div');
+    l.className = `leaf ${forward ? 'hinge-left' : 'hinge-right'}`;
+    l.style.cssText = `left:${r.left}px;top:${top}px;width:${r.width}px;height:${height}px;z-index:${20 - i}`;
+    l.innerHTML = `<div class="face front ${front ? '' : 'paper'}"><span class="shade"></span></div><div class="face back paper"><span class="shade"></span></div>`;
+    if (front) l.firstElementChild.prepend(front);
+    box.append(l);
+    return l;
+  };
+  const leaves = [leaf(copy, 0), ...(heavy ? [1, 2, 3, 4, 5] : []).map((i) => leaf(null, i))];
+  document.body.append(box);
+  return () => {
+    const end = `rotateY(${forward ? -180 : 180}deg)`;
+    const easing = 'cubic-bezier(.45,.05,.25,1)';
+    heavy ? sfx.riffle() : sfx.page();
+    const runs = leaves.map((l, i) => {
+      const duration = heavy ? (i ? 620 : 900) : 750;
+      const delay = i ? 260 + i * 95 : 0;
+      l.querySelectorAll('.shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration, delay, fill: 'both' }));
+      return l.animate([{ transform: 'rotateY(0deg)' }, { transform: end, opacity: 1, offset: 0.88 }, { transform: end, opacity: 0 }], { duration, delay, easing, fill: 'both' }).finished;
+    });
+    Promise.all(runs).catch(() => {}).finally(() => box.remove());
+  };
 }
 
-const depth = (arg) => (!arg ? 0 : arg === 'people' ? 1 : 2); // postcards → everyone → one person
+// Page flags stuck to the book's edge: whatever is attached to the book does something, whatever lies around it is
+// decoration. See-through flags go somewhere (back, home, the other section, the other tables); the wooden clips
+// further down do something with this page (print, search, the manual). Postcards flag the left edge (the name
+// tabs own the right, with the "Names" note on top), the kitchen the right edge.
+const TABLE_NAMES = { main: 'main dishes', appetizer: 'appetizers', dessert: 'desserts', drinks: 'drinks' };
+function backOf(r) {
+  if (r.to === 'postcards') {
+    if (!r.arg) return null;
+    if (r.arg === 'people' || r.arg === 'manual' || r.prev === '#/postcards') return ['#/postcards', 'postcards'];
+    return ['#/postcards/people', 'everyone']; // a person's page: back to where you came from
+  }
+  if (r.to !== 'kitchen' || (r.view === 'recipes' && !r.arg)) return null;
+  if (r.view === 'recipes') return ['#/recipes', 'the stove'];
+  if (r.prev.startsWith('#/recipes/all')) return ['#/recipes/all', 'all recipes'];
+  const cat = main.querySelector('[data-cat]')?.dataset.cat;
+  return [`#/recipes/${cat}`, TABLE_NAMES[cat]];
+}
+
+function navNotes(r) {
+  if (r.to === 'home' && r.view !== 'manual') return;
+  const book = main.querySelector('.book.journal, .cook-book, .recipe-book');
+  if (!book) return;
+  const flag = (href, cls, text, label) => `<a class="flag ${cls}" href="${href}" aria-label="${esc(label)}"${location.hash === href ? ' aria-current="page"' : ''}>${text}</a>`;
+  const clip = (href, cls, text, label) => `<a class="clip ${cls}" href="${href}" aria-label="${esc(label)}"><span>${text}</span></a>`;
+  const back = backOf(r);
+  const cat = r.to === 'kitchen' ? main.querySelector('[data-cat]')?.dataset.cat : null;
+  const flags = [
+    back && flag(back[0], 'back', '&larr; back', `Back to ${back[1]}`),
+    flag('#/', 'home', 'home', 'Home: the first page'),
+    r.to !== 'kitchen' && flag('#/recipes', 'jump', 'recipes', 'Go to the recipes'),
+    r.to !== 'postcards' && flag('#/postcards', 'jump', 'postcards', 'Go to the postcards'),
+    ...(TABLE_NAMES[cat] ? TABLES.filter((k) => k !== cat).map((k) => flag(`#/recipes/${k}`, `table ${k}`, TABLE_NAMES[k], `Go to the ${TABLE_NAMES[k]}`)) : []),
+  ];
+  const clips = r.view === 'manual' || r.arg === 'manual' ? [] : [
+    r.view === 'recipe' && '<button class="clip print" type="button" aria-label="Print this recipe or save it as a PDF"><span>print</span></button>',
+    r.to === 'postcards'
+      ? clip('#/postcards/people/find', 'search', 'search', 'Search the people you write to')
+      : clip(TABLE_NAMES[cat] ? `#/recipes/${cat}/find` : '#/recipes/all/find', 'search', 'search', TABLE_NAMES[cat] ? `Search the ${TABLE_NAMES[cat]}` : 'Search all recipes'),
+    r.to === 'postcards' ? clip('#/postcards/manual', 'manual', 'manual', 'How the postcards work') : clip('#/recipes/manual', 'manual', 'manual', 'How the recipes work'),
+  ];
+  book.insertAdjacentHTML('beforeend', `<nav class="flags ${r.to === 'kitchen' ? 'right' : 'left'}" aria-label="Page flags">${flags.filter(Boolean).join('')}${
+    clips.length ? `<span class="clips">${clips.filter(Boolean).join('')}</span>` : ''}</nav>`);
+  if (r.to === 'postcards') book.insertAdjacentHTML('beforeend', `<a class="names-note" href="#/postcards/people" aria-label="Everyone you write to"${r.arg === 'people' ? ' aria-current="page"' : ''}>Names</a>`);
+}
 
 async function start() {
   if (!configured) return fail('Fill in config.js first (see README).');
@@ -117,6 +201,10 @@ function showLogin() {
         <span class="b3 back-cover" aria-hidden="true">${coverArt().replace('my diary', 'if found, please<br>return to me ♡')}</span>
         <span class="b3 spine" aria-hidden="true"></span><span class="b3 edge right" aria-hidden="true"></span>
         <span class="b3 edge top" aria-hidden="true"></span><span class="b3 edge bottom" aria-hidden="true"></span>
+        <span class="b3 shut-sword" aria-hidden="true">${art.sword}</span><span class="b3 shut-ribbon" aria-hidden="true"></span>
+        <span class="b3 shut-flag f0" aria-hidden="true"></span><span class="b3 shut-flag f1" aria-hidden="true"></span><span class="b3 shut-flag f2" aria-hidden="true"></span>
+        <span class="b3 shut-tab t0" aria-hidden="true"></span><span class="b3 shut-tab t1" aria-hidden="true"></span>
+        <span class="b3 shut-clip" aria-hidden="true"></span><span class="b3 shut-clip big" aria-hidden="true"></span>
         <div class="first-page paper"><p class="dateline">${longDate()}</p></div>
         <div class="cover">
           ${coverArt()}
@@ -169,7 +257,7 @@ function spreadScene() {
         <span class="loose-paper p3"></span><span class="sticky-note n4">write to mama!</span>
       </div>
       <div class="book spread">
-        ${BOOKMARK}
+        <a class="sword-mark" href="#/manual" aria-label="How to use this diary">${art.sword}</a>
         <div class="page left paper">
           <p class="dateline">${longDate()}</p>
           <a class="portal to-recipes" href="#/recipes">
@@ -380,10 +468,10 @@ function homePage() {
 function peoplePage() {
   const all = people();
   return head('#/postcards', 'postcards', 'Everyone I write to')
-    + (all.length ? `<ul class="people">${all.map((p) => {
+    + (all.length ? `${findBox('names')}<ul class="people">${all.map((p) => {
       const mine = cards.filter((c) => c.recipient_id === p.id);
-      return `<li><a href="#/postcards/${p.id}">${pile(mine)}<span class="name">${esc(p.name)}</span><span class="dots"></span><small>${plural(mine.length, 'postcard')}</small></a></li>`;
-    }).join('')}</ul>` : '<p class="pencil">Nobody yet. Tap the red seal to write the first postcard.</p>');
+      return `<li data-find="${esc(p.name)}"><a href="#/postcards/${p.id}">${pile(mine)}<span class="name">${esc(p.name)}</span><span class="dots"></span><small>${plural(mine.length, 'postcard')}</small></a></li>`;
+    }).join('')}</ul><p class="find-none pencil" hidden>Nobody by that name.</p>` : '<p class="pencil">Nobody yet. Tap the red seal to write the first postcard.</p>');
 }
 
 function personPage(id) {
@@ -393,7 +481,7 @@ function personPage(id) {
 }
 
 function journalHtml(arg) {
-  const inner = arg === 'people' ? peoplePage() : filter ? personPage(filter) : homePage();
+  const inner = arg === 'people' ? peoplePage() : arg === 'manual' ? head('#/postcards', 'postcards', 'How the postcards work') + POSTCARD_MANUAL : filter ? personPage(filter) : homePage();
   return `
     <section class="scene desk">
       ${JOURNAL_DESK}
@@ -406,6 +494,7 @@ function journalHtml(arg) {
 }
 
 function mountJournal() {
+  mountFind(main);
   main.querySelectorAll('.entry button.open').forEach((b) => (b.onclick = () => openForm(cards.find((c) => c.id === b.dataset.id))));
   // the cards land on their piles one by one, and the tabs slide out from between the pages
   main.querySelectorAll('.pile, .snap-stack').forEach((pl, i) => [...pl.children].forEach((c, k) => play(c, [
@@ -414,6 +503,60 @@ function mountJournal() {
   // a soft paper drop for the first few piles landing (more would just be noise)
   if (!calm.matches) for (let i = 0; i < Math.min(main.querySelectorAll('.pile, .snap-stack').length, 4); i++) setTimeout(sfx.card, 500 + i * 140);
   main.querySelectorAll('.itab').forEach((t, i) => play(t, [{ transform: 'translateX(-26px)' }, { transform: 'none' }], { duration: 450, delay: 200 + i * 70, fill: 'backwards' }));
+}
+
+// ---------- the manuals: how to find your way round the diary, the postcards and (in recipes.js) the kitchen ----------
+
+const HOME_MANUAL = `
+  <h1 class="manual-title">How this diary works</h1>
+  <section class="manual">
+    <h2>The first page</h2>
+    <p>The left page leads to the <b>Recipes</b>, the right page to the <b>Postcards</b>. Tap either stamp.</p>
+    <p>The sword hanging in the middle is this manual's bookmark. The red ribbon at the bottom closes the diary and signs you out.</p>
+    <h2>What you can tap</h2>
+    <p>Anything <b>stuck to the book</b> does something:</p>
+    <ul>
+      <li><b>See-through flags</b> on the edge take you somewhere: back, home, or the other section.</li>
+      <li><b>Wooden clips</b> further down do something with the page you're on: search, print, or open its manual.</li>
+      <li>The <b>red wax seal</b> in the corner writes something new on the page you're on.</li>
+    </ul>
+    <p>Things <b>lying around the book</b> (mugs, pencils, stickers, spoons) are just for looks. You can drag them about and they stay where you leave them.</p>
+    <h2>Turning pages</h2>
+    <p>Each page turns over to the next one. Jumping between the recipes and the postcards flips through a whole stack of pages, because they sit at opposite ends of the book.</p>
+    <h2>Little extras</h2>
+    <ul>
+      <li>Tilt your phone: the things on the page move a little, like they're really lying there.</li>
+      <li>The brass button in the bottom left corner turns the sounds on and off.</li>
+      <li>On the closed diary, drag the book to turn it round.</li>
+    </ul>
+  </section>`;
+
+const POSTCARD_MANUAL = `
+  <section class="manual">
+    <h2>Writing one in</h2>
+    <p>Tap the <b>red seal</b>. Choose who it's for, add the front photo, and fill in the dates you know. Tap any entry later to finish it, for example when it arrives.</p>
+    <h2>Where each postcard is</h2>
+    <ul>
+      <li><b>Waiting to be posted</b>: written, with no sent date yet.</li>
+      <li><b>Still travelling</b>: sent, with the day count running.</li>
+      <li><b>Lost on the way?</b>: still not home after ${LOST_AFTER_DAYS} days.</li>
+      <li><b>Safely home</b>: has an arrival date. Each person gets one pile, newest card on top.</li>
+    </ul>
+    <h2>Finding people</h2>
+    <p>The coloured name tabs and the <b>Names</b> note on the right open the list of everyone you write to. The <b>search</b> clip opens that list ready to type a name.</p>
+    <p>A person's page goes <b>back</b> to wherever you came from: the postcards page or the list of names.</p>
+    <h2>Playing with the piles</h2>
+    <p>Push the top card of a pile sideways and it springs back. A normal tap opens that person's page.</p>
+  </section>`;
+
+function manualScene() {
+  return { html: `
+    <section class="scene desk">
+      <div class="book journal manual-book">
+        ${BOOKMARK}
+        <div class="page right paper"><div class="flow">${HOME_MANUAL}</div></div>
+      </div>
+    </section>` };
 }
 
 // ---------- the postcard form (the back of a postcard) ----------

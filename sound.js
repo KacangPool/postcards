@@ -173,6 +173,16 @@ export const sfx = {
     }
     [0.25, 0.6].forEach((d) => [2400, 3650].forEach((f) => tone(c, t + d, f, 0.25, 0.06)));
   },
+  // a far jump: a thumb riffling through a stack of pages, then the book settles
+  riffle() {
+    const c = ac(); if (!c) return;
+    const t = c.currentTime;
+    for (let i = 0; i < 9; i++) {
+      const at = t + i * 0.07 + rnd(0, 0.02);
+      noise(c, at, 0.08, [filter(c, 'bandpass', rnd(1800, 3200), 1.2)], gainEnv(c, at, 0.005, 0.32, 0.07));
+    }
+    noise(c, t + 0.75, 0.12, [filter(c, 'lowpass', 450)], gainEnv(c, t + 0.75, 0.005, 0.45, 0.11));
+  },
   // an ingredient picked up
   pop() {
     const c = ac(); if (!c) return;

@@ -373,7 +373,7 @@ h1, h2 { font-weight: 400; }
 
 /* ---------- kitchen ---------- */
 .kitchen { padding: max(12px, env(safe-area-inset-top)) 12px 7rem; }
-.counter {
+.counter, .table.all, .table.manual {
   background-color: #ebe3d4;
   background-image:
     radial-gradient(circle at 20% 30%, #c98f6e 0 3px, #0000 4px), radial-gradient(circle at 70% 60%, #9fb0a0 0 2.5px, #0000 3.5px),
@@ -535,18 +535,18 @@ h1, h2 { font-weight: 400; }
   .table-layout:not(.cooking) { min-height: calc(100dvh - 9rem); align-content: center; }
   .table-layout:not(.cooking) .rb-page { min-height: 55dvh; }
 }
-.ing {
+button.ing {
   display: flex; flex-direction: column; align-items: center; gap: .15rem; width: 88px; padding: .25rem .1rem;
   border: 0; background: none; cursor: pointer; transition: translate .25s cubic-bezier(.3, 1.5, .5, 1);
 }
-.ing .ing-art { width: 56px; height: 56px; filter: drop-shadow(0 5px 3px #0000004d); }
-.ing span {
+button.ing .ing-art { width: 56px; height: 56px; filter: drop-shadow(0 5px 3px #0000004d); }
+button.ing span {
   max-width: 100%; padding: .05rem .4rem; border-radius: 2px; background: var(--paper);
   font-size: .82rem; line-height: 1.15; overflow-wrap: anywhere; box-shadow: 0 1px 3px #00000040;
 }
-.ing:hover { translate: 0 -4px; }
-.ing[aria-pressed="true"] span { background: var(--butter); }
-.ing[aria-pressed="true"] .ing-art { animation: wiggle .7s ease-in-out; }
+button.ing:hover { translate: 0 -4px; }
+button.ing[aria-pressed="true"] span { background: var(--butter); }
+button.ing[aria-pressed="true"] .ing-art { animation: wiggle .7s ease-in-out; }
 
 .recipe-book { position: relative; perspective: 1600px; min-width: 0; }
 .rb-page {
@@ -586,7 +586,9 @@ h1, h2 { font-weight: 400; }
 .scroll { overflow-x: auto; padding-bottom: .3rem; }
 .rtable { border-collapse: collapse; border: 1.6px solid #3a2e28cc; background: #fffdf799; font-size: .98rem; }
 .rtable td { padding: .4rem .6rem; border: 1.3px dashed #3a2e2873; }
-.rtable .ing { min-width: 8.5rem; cursor: pointer; transition: background .3s; }
+.rtable .ing { min-width: 8.5rem; transition: background .3s; }
+.rtable .ing[data-i], .prep-board li[data-i] { cursor: pointer; }
+.prep-board li.lit > span:first-child { background: linear-gradient(#0000 18%, #f4d77bd9 18% 86%, #0000 86%); }
 .rtable .ing.lit { background: linear-gradient(#0000 18%, #f4d77bd9 18% 86%, #0000 86%); }
 .rtable .action, .rtable .prep { text-align: center; vertical-align: middle; }
 .rtable .action { font-weight: 700; }
@@ -766,31 +768,126 @@ dialog button:disabled { opacity: .6; }
   .rb-page { padding: 1.8rem 2rem 2.4rem 3rem; }
 }
 
-/* ---------- page flags on the book's edge: back and home (things on the book are controls) ---------- */
+/* ---------- page flags on the book's edge (things on the book are controls) ----------
+   see-through flags go somewhere; wooden clips further down do something with this page. They stand on end like the
+   name tabs, and the book leaves room on that edge, so only a sliver of each lies on the page. */
 .back-link, .to-diary, .kitchen-nav { display: none; } /* the flags replace the pages' own back links */
-.flags { position: absolute; z-index: 7; top: 70px; display: flex; flex-direction: column; gap: 10px; }
-.flags.left { left: -10px; align-items: start; }
-.flags.right { right: -10px; align-items: end; }
+.recipe-book { margin-right: 26px; }
+.cook-book { width: min(100% - 26px, 1060px); }
+.book.journal { padding-left: 26px; }
+.flags { position: absolute; z-index: 7; top: 70px; display: flex; flex-direction: column; gap: 6px; }
+.flags.right { right: -30px; align-items: start; }
+.flags.left { left: 0; align-items: end; }
+.flag, .clip {
+  writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; width: 34px; padding: .6rem 0;
+  color: var(--ink); text-decoration: none; transition: translate .2s;
+}
 .flag {
-  display: flex; align-items: center; min-height: 44px; padding: 0 .7rem; color: var(--ink); text-decoration: none;
-  font: 400 1.05rem/1 var(--hand); white-space: nowrap; mix-blend-mode: multiply;
-  border-radius: 2px; box-shadow: 0 1px 1px #0000001f; transition: translate .2s;
+  font: 400 .95rem/1 var(--hand); white-space: nowrap; mix-blend-mode: multiply;
+  border-radius: 2px; box-shadow: 0 1px 1px #0000001f;
 }
 .flag.back { background: #ff7fb4b8; }
 .flag.home { background: #a6e36cbf; }
-.left .flag { padding-left: .9rem; }
-.left .flag.home { margin-left: 8px; }
-.right .flag.home { margin-right: 8px; }
-.left .flag:hover, .left .flag:focus-visible { translate: -4px 0; }
-.right .flag:hover, .right .flag:focus-visible { translate: 4px 0; }
-.book.journal .flags.left { top: 150px; } /* below the page title */
-.cook-book .flags.right { right: -18px; top: 40px; }
-.recipe-book .flags.right { right: -14px; top: 54px; }
+.flag.jump { background: #ffb347b8; }
+.flag.table.main { background: #ff9d6ead; }
+.flag.table.appetizer { background: #ffe066c4; }
+.flag.table.dessert { background: #d6a6ffb8; }
+.flag.table.drinks { background: #7cc8ffb3; }
+.left .flag:hover, .left .flag:focus-visible, .left .clip:hover, .left .clip:focus-visible { translate: -4px 0; }
+.right .flag:hover, .right .flag:focus-visible, .right .clip:hover, .right .clip:focus-visible { translate: 4px 0; }
+.book.journal .flags.left { top: 120px; }
+.cook-book .flags.right { top: 40px; }
+.recipe-book .flags.right { top: 54px; }
+
+/* wooden clips: a peg clamped on the page edge, a groove between its two jaws, a steel spring at the top */
+.clips { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; align-items: inherit; }
+.clip {
+  position: relative; padding-top: 1.55rem; border: 0; border-radius: 7px; cursor: pointer;
+  font: .8rem var(--type); letter-spacing: .12em; text-transform: uppercase; color: #3b2414;
+  background: linear-gradient(90deg, #0000 47%, #5a341f40 47% 53%, #0000 53%), repeating-linear-gradient(-2deg, #0000 0 9px, #7a4a241a 9px 10px), linear-gradient(90deg, #e6bb86, #c38a52);
+  box-shadow: 0 3px 4px #0000004d, inset 1px 0 0 #fff7, inset -2px 0 0 #8a5a3340;
+}
+.clip::before { /* the spring */
+  content: ""; position: absolute; top: 6px; left: 50%; width: 12px; height: 12px; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f4f6f7, #9aa3a9 60%, #5f666b); box-shadow: 0 1px 1px #0006;
+}
+.clip.manual { width: 42px; font-size: .95rem; border-radius: 9px; }
+.right .clip.manual { margin-right: -8px; }
+.left .clip.manual { margin-left: -8px; }
+
+/* the Names note: the highest tab on the postcards' right edge, above the name tabs, sticking out a little further */
+.names-note {
+  position: absolute; z-index: 7; top: 30px; right: -6px; display: flex; align-items: center; justify-content: center;
+  writing-mode: vertical-rl; width: 34px; padding: .6rem 0; background: #ffe066c9 var(--grain); mix-blend-mode: multiply;
+  color: var(--ink); text-decoration: none; font: 700 1rem var(--hand); border-radius: 2px 6px 6px 2px; box-shadow: 0 1px 2px #0000002e; transition: translate .2s;
+}
+.names-note:hover, .names-note:focus-visible { translate: 4px 0; }
 @media (min-width: 900px) {
-  .flags.left { left: -34px; }
-  .book.journal .flags.left { top: 96px; }
-  .flags.right { right: -34px; }
-  .cook-book .flags.right { right: -42px; }
+  .flag, .clip { width: 38px; }
+  .flag { font-size: 1.05rem; }
+  .clip.manual { width: 46px; }
+  .book.journal { padding-left: 40px; }
+  .book.journal .flags.left { left: 4px; top: 96px; }
+  .names-note { top: 40px; width: 38px; }
+}
+@media (max-width: 899px) {
+  .table-layout:not(.cooking) .rb-page { min-height: max(55dvh, 760px); } /* room for the flags and clips */
+}
+
+/* ---------- search box on a list page ---------- */
+.find { position: relative; display: block; margin: .3rem 0 1rem; color: var(--pencil); }
+.find input {
+  width: 100%; min-height: 44px; padding: .3rem .4rem .3rem 2.1rem; border: 0; border-bottom: 2px solid #3a2e2866; border-radius: 0;
+  background: #fffdf766; font: 1.15rem var(--hand); color: var(--ink);
+}
+.find input:focus { outline: none; border-bottom-color: var(--ink); box-shadow: 0 3px 0 -1px #f4d77b; }
+.find-icon {
+  position: absolute; left: .4rem; top: 50%; width: 1.2rem; height: 1.2rem; translate: 0 -50%; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.toc-group h2 { margin: 1.2rem 0 .2rem; }
+.find-none { margin-top: 1rem; }
+
+/* ---------- the manuals ---------- */
+.manual-title { margin: .4rem 0 .4rem; font: 400 clamp(1.6rem, 6.5vw, 2.2rem)/1.6 var(--script); rotate: -2deg; }
+.manual h2 { margin: 1.3rem 0 .3rem; font: 700 1.15rem var(--hand); text-decoration: underline wavy #f2a582; text-underline-offset: 6px; break-after: avoid; }
+.manual p, .manual li { margin: 0 0 .5rem; }
+.manual ul { margin: 0 0 .6rem; padding-left: 1.2rem; }
+.manual li::marker { color: var(--seal); }
+.book.journal .manual { break-inside: auto; }
+
+/* ---------- the sword bookmark hanging in the middle of the first page; its chain runs up off the book ---------- */
+.sword-mark {
+  position: absolute; z-index: 6; left: 50%; top: -66px; width: 52px; padding: 0 8px; translate: -50% 0;
+  transform-origin: 50% 0; --tilt: -2deg; animation: sway 7s ease-in-out infinite; filter: drop-shadow(3px 7px 3px #0006);
+}
+.sword-mark .k { stroke-width: 1.4px; }
+.sword-mark:hover, .sword-mark:focus-visible { --tilt: 5deg; }
+@media (min-width: 900px) { .sword-mark { width: 72px; top: -104px; } }
+
+/* ---------- a page turning over: a copy of the old page lifts off the new one ---------- */
+.turn { position: fixed; inset: 0; z-index: 30; perspective: 2200px; pointer-events: none; }
+.turn .leaf .face { box-shadow: 0 0 22px #0000002e; }
+.leaf .shade { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: linear-gradient(90deg, #3a2e2810, #3a2e2866); }
+.leaf .back .shade { background: linear-gradient(-90deg, #3a2e2810, #3a2e2859); }
+
+/* ---------- the closed diary looks like the open one: flags, name tabs and clips on the edge, sword and ribbon ---------- */
+.b3.shut-flag { right: -15px; width: 48px; height: 20px; border-radius: 2px; transform: translateZ(-12px); }
+.shut-flag.f0 { top: 12%; background: #ff8fbd; }
+.shut-flag.f1 { top: 17.5%; background: #b4e586; right: -11px; }
+.shut-flag.f2 { top: 23%; background: #ffbf66; }
+.b3.shut-tab { right: -24px; width: 34px; height: 62px; border-radius: 0 7px 7px 0; transform: translateZ(-12px); box-shadow: 2px 2px 3px #0004; }
+.shut-tab.t0 { top: 32%; background: #f2c4a8 var(--grain); }
+.shut-tab.t1 { top: 44%; background: #bcd8e8 var(--grain); }
+.b3.shut-clip {
+  right: -12px; top: 58%; width: 36px; height: 26px; border-radius: 6px; transform: translateZ(2px);
+  background: linear-gradient(90deg, #0000 47%, #5a341f40 47% 53%, #0000 53%), linear-gradient(#e6bb86, #c38a52); box-shadow: 0 3px 4px #0006;
+}
+.b3.shut-clip.big { top: 65%; width: 42px; height: 32px; right: -18px; }
+.b3.shut-sword { left: 60%; top: -100px; width: 30px; transform: translateZ(-12px); filter: drop-shadow(2px 3px 2px #0006); }
+.b3.shut-ribbon {
+  left: 28%; bottom: -48px; width: 18px; height: 72px; transform: translateZ(-12px);
+  background: linear-gradient(90deg, #00000026, #0000 30% 70%, #00000026), #c9a45c var(--grain); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
 }
 
 /* ---------- tilt parallax: each layer moves by its own depth (--z) as the phone tilts; dragged things keep their offset ---------- */
@@ -842,5 +939,20 @@ dialog button:disabled { opacity: .6; }
 .portal .stamp { rotate: var(--tilt); }
 
 @media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- print: just the recipe page (the print clip; "Save as PDF" is one of the printers) ---------- */
+@media print {
+  @page { margin: 14mm; }
+  body, .scene, .kitchen, .table { background: #fff !important; padding: 0 !important; min-height: 0 !important; }
+  .desk-props, .props, .ingredients, .flags, .names-note, .bookmark, .seal, .sound-toggle, .fx, .turn, .pencil-btn, .sword-mark { display: none !important; }
+  .table-layout { display: block; max-width: none; }
+  .recipe-book { margin: 0; }
+  .rb-page { padding: 0 !important; box-shadow: none; background: none; }
+  .scroll { overflow: visible; }
+  .rtable, .prep-board, .dish-photo { break-inside: avoid; }
+  .prep-board, .rtable, .method-tag, .tool-tag { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .dish-photo { width: 45%; box-shadow: none; }
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }

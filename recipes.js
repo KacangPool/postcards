@@ -1,16 +1,16 @@
-import { db, $, esc, upload, removeFiles, signedUrls, icon, play, calm } from './shared.js';
-import { recipeTable, ingredientKind, pick, splitReady } from './logic.js';
+import { db, $, esc, upload, removeFiles, signedUrls, icon, play, calm, findBox, mountFind } from './shared.js';
+import { recipeTable, ingredientKind, pick, splitReady, dishIngredients, ingredientKey } from './logic.js';
 import * as art from './art.js';
 import { sfx } from './sound.js';
 import { puff } from './fx.js';
 
 // Main dishes and appetizers cook on the stove (left page); desserts and drinks sit on the table (right page).
-// Each one leads to its own kitchen table; origin is where that table zooms out of.
+// Each one leads to its own kitchen table.
 const CATEGORIES = {
-  main: { label: 'main dish', plural: 'Main dishes', ware: art.bigPot, origin: '22% 38%' },
-  dessert: { label: 'dessert', plural: 'Desserts', pieces: { mess: art.sweets.mess, bowl: art.sweets.bowl, mixer: art.sweets.mixer }, origin: '72% 38%' },
-  drinks: { label: 'drink', plural: 'Drinks', pieces: { mess: art.sips.mess, jar: art.sips.jar, dispenser: art.sips.dispenser, cups: art.sips.cups }, origin: '78% 72%' },
-  appetizer: { label: 'appetizer', plural: 'Appetizers', ware: art.oilPan, origin: '36% 70%' },
+  main: { label: 'main dish', plural: 'Main dishes', ware: art.bigPot },
+  dessert: { label: 'dessert', plural: 'Desserts', pieces: { mess: art.sweets.mess, bowl: art.sweets.bowl, mixer: art.sweets.mixer } },
+  drinks: { label: 'drink', plural: 'Drinks', pieces: { mess: art.sips.mess, jar: art.sips.jar, dispenser: art.sips.dispenser, cups: art.sips.cups } },
+  appetizer: { label: 'appetizer', plural: 'Appetizers', ware: art.oilPan },
 };
 const PROPS = {
   main: ['board', 'knife'],
@@ -49,7 +49,7 @@ export async function recipeScene(view, arg) {
     const r = recipes.find((x) => x.id === arg);
     if (r) return tableScene(r.category, r);
   }
-  if (CATEGORIES[arg]) return tableScene(arg, null);
+  if (CATEGORIES[arg] || arg === 'all' || arg === 'manual') return tableScene(arg, null);
   return stoveScene();
 }
 
@@ -96,7 +96,7 @@ function stoveScene() {
     mount(from) {
       main.querySelectorAll('.burner, .station').forEach((a) => a.addEventListener('click', () => VOICE[a.classList[1]]()));
       setTimeout(() => main.querySelectorAll('.desk-props .flour').forEach((f) => puff(f, 30)), 400);
-      if (from?.to === 'kitchen') return play(main.firstElementChild, [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none' }], { duration: 500 });
+      if (from?.to === 'kitchen') return; // back from a table: everything is already set out
       main.querySelectorAll('.burner').forEach((b, i) => {
         const [x, y, r] = SET_DOWN[b.classList[1]];
         const delay = 300 + i * 280;
@@ -131,20 +131,16 @@ function stoveScene() {
 const side = (items, at) => items.length ? `<ul class="ingredients ${at}" aria-label="Ingredients on the table">${items.map((x) => `
   <li style="--r:${(pick(x.text, 13) - 6) * 1.5}deg"><button class="ing" type="button" data-i="${x.i}" aria-pressed="false">${art.ingredientArt(x.kind)}<span>${esc(x.text)}</span></button></li>`).join('')}</ul>` : '';
 
-// Every distinct ingredient line of a dish, once, with the drawing it gets.
+// Every ingredient of a dish once (cutting board and steps together), keyed so the table cells and the board find it.
 function gather(r) {
-  const seen = new Map();
-  for (const c of r.components) for (const s of c.steps) for (const t of s.ingredients) {
-    const key = t.trim().toLowerCase();
-    if (key && !seen.has(key)) seen.set(key, { text: t.trim(), kind: ingredientKind(t), i: seen.size });
-  }
-  return seen;
+  return new Map(dishIngredients(r.components).map((x, i) => [x.key, { ...x, kind: ingredientKind(x.text), i }]));
 }
+const refTo = (found, text) => { const x = found.get(ingredientKey(text)); return x ? ` data-i="${x.i}"` : ''; };
 
 function tableHtml(steps, found) {
   const t = recipeTable(steps);
   const span = (c) => (c.rowspan > 1 ? ` rowspan="${c.rowspan}"` : '') + (c.colspan > 1 ? ` colspan="${c.colspan}"` : '');
-  const ref = (c) => (c.kind === 'ing' ? ` data-i="${found.get(c.text.trim().toLowerCase())?.i}"` : '');
+  const ref = (c) => (c.kind === 'ing' ? refTo(found, c.text) : '');
   return `<div class="scroll"><table class="rtable">
     ${t.prep.map((p) => `<tr><td class="prep" colspan="${t.cols + 1}">${esc(p)}</td></tr>`).join('')}
     ${t.rows.map((row) => `<tr>${row.map((c) => `<td class="${c.kind}"${span(c)}${ref(c)}>${esc(c.text)}</td>`).join('')}</tr>`).join('')}
@@ -158,10 +154,31 @@ function howHtml(c) {
 }
 
 // Preparation on a cutting board, before any cooking: what to cut and how.
-function prepHtml(c) {
+function prepHtml(c, found) {
   const items = (c.prep ?? []).filter((p) => p.item?.trim());
   if (!items.length) return '';
-  return `<div class="prep-board"><h3>Preparation</h3><ul>${items.map((p) => `<li><span>${esc(p.item)}</span><span class="dots"></span>${p.cut ? `<b class="cut">${esc(p.cut)}</b>` : ''}</li>`).join('')}</ul></div>`;
+  return `<div class="prep-board"><h3>Preparation</h3><ul>${items.map((p) => `<li${refTo(found, p.item)}><span>${esc(p.item)}</span><span class="dots"></span>${p.cut ? `<b class="cut">${esc(p.cut)}</b>` : ''}</li>`).join('')}</ul></div>`;
+}
+
+// The words a recipe can be found by: its name and everything that goes in it.
+const findWords = (r) => [r.name, ...dishIngredients(r.components).map((x) => x.text)].join(' ');
+const toc = (list) => `<ol class="toc">${list.map((r) => `
+      <li data-find="${esc(findWords(r))}"><a href="#/recipe/${r.id}">
+        ${urls[r.photo_path] ? `<img src="${esc(urls[r.photo_path])}" alt="" loading="lazy">` : ''}
+        <span class="name">${esc(r.name)}</span><span class="dots"></span>
+        <span class="parts">${r.components.length > 1 ? `${r.components.length} parts` : ''}</span>
+      </a></li>`).join('')}</ol>`;
+const NONE = '<p class="find-none pencil" hidden>Nothing by that name or ingredient.</p>';
+
+// Every recipe in the book on one page, table by table, with a search box on top.
+function allPage() {
+  return `
+    <h1 class="rb-title">All recipes</h1>
+    ${recipes.length ? findBox('recipes or ingredients') : '<p class="pencil">No recipes yet.</p>'}
+    ${Object.entries(CATEGORIES).map(([k, c]) => {
+      const list = recipes.filter((r) => r.category === k);
+      return list.length ? `<section class="toc-group" data-group><h2>${c.plural}</h2>${toc(list)}</section>` : '';
+    }).join('')}${NONE}`;
 }
 
 function indexPage(cat) {
@@ -169,12 +186,7 @@ function indexPage(cat) {
   const list = recipes.filter((r) => r.category === cat);
   return `
     <h1 class="rb-title">${c.plural}</h1>
-    ${list.length ? `<ol class="toc">${list.map((r) => `
-      <li><a href="#/recipe/${r.id}">
-        ${urls[r.photo_path] ? `<img src="${esc(urls[r.photo_path])}" alt="" loading="lazy">` : ''}
-        <span class="name">${esc(r.name)}</span><span class="dots"></span>
-        <span class="parts">${r.components.length > 1 ? `${r.components.length} parts` : ''}</span>
-      </a></li>`).join('')}</ol>`
+    ${list.length ? `${findBox(c.plural.toLowerCase())}${toc(list)}${NONE}`
     : `<p class="empty-note">Nothing on this table yet.</p><p class="pencil">Tap the red seal to write the first ${c.label}.</p>`}`;
 }
 
@@ -190,44 +202,62 @@ function recipePage(r, found) {
         ? `<ul>${r.components.map((c, i) => `<li><button class="node" data-jump="${i}">${esc(partName(c, r))}</button>${chain(c)}</li>`).join('')}</ul>`
         : r.components.map(chain).join('')}
     </li></ul>
-    ${r.components.map((c, i) => `<section id="part-${i}">${many ? `<h2>${esc(partName(c, r))}</h2>` : ''}${howHtml(c)}${prepHtml(c)}${tableHtml(c.steps, found)}</section>`).join('')}
+    ${r.components.map((c, i) => `<section id="part-${i}">${many ? `<h2>${esc(partName(c, r))}</h2>` : ''}${howHtml(c)}${prepHtml(c, found)}${tableHtml(c.steps, found)}</section>`).join('')}
     ${r.notes ? `<section class="notes"><h2>Notes</h2><p>${esc(r.notes)}</p></section>` : ''}
     <button class="pencil-btn" id="edit-recipe" type="button">edit this recipe</button>`;
 }
 
+// How to use the kitchen, as a page of the recipe book.
+const RECIPE_MANUAL = `
+  <h1 class="rb-title">How the kitchen works</h1>
+  <section class="manual">
+    <h2>The stove and the sweet table</h2>
+    <p>Main dishes and appetizers cook on the stove, desserts and drinks sit on the table. Tap a pot or a corner to open that table's recipes.</p>
+    <h2>Moving around</h2>
+    <p>The see-through flags on the right edge go <b>back</b>, <b>home</b>, to the <b>postcards</b>, or straight to another table. The wooden clips below them <b>search</b>, <b>print</b> (on a recipe) and open this <b>manual</b>.</p>
+    <p>Searching from the stove shows every recipe on one page. Searching from a table looks only in that table. You can search by name or by ingredient.</p>
+    <h2>Reading a recipe</h2>
+    <ul>
+      <li>The labels on top say what it's cooked in and how.</li>
+      <li>The <b>cutting board</b> lists what to prepare first and how to cut it.</li>
+      <li>In the table, each row is an ingredient and each column is a step. A step's box covers every ingredient it uses, so read it left to right.</li>
+      <li>Tap an ingredient (a drawing, a board line or a table cell) and it lights up everywhere.</li>
+    </ul>
+    <h2>Writing a recipe</h2>
+    <p>Tap the <b>red seal</b> on a table. Each part of a dish gets its own card: what it's cooked in and how, the get-ready list (preheat, heat the oil), the preparation (what and how to cut), then the steps with the ingredients each one adds.</p>
+    <p>Mixes made in an earlier step, like "blend mix", get no drawing on the table, because you don't buy them.</p>
+    <h2>Printing</h2>
+    <p>The <b>print</b> clip prints just the recipe page. To save it as a PDF, choose "Save as PDF" as the printer.</p>
+  </section>`;
+
 function tableScene(cat, r) {
-  currentCat = cat;
-  const c = CATEGORIES[cat];
+  if (CATEGORIES[cat]) currentCat = cat;
   const found = r ? gather(r) : new Map();
   const items = [...found.values()];
+  const page = r ? recipePage(r, found) : cat === 'all' ? allPage() : cat === 'manual' ? RECIPE_MANUAL : indexPage(cat);
   return {
     html: `
-    <section class="scene kitchen table ${cat}">
-      <div class="props" aria-hidden="true">${PROPS[cat].map((p, i) => `<span class="prop p${i}">${art.props[p]}</span>`).join('')}</div>
+    <section class="scene kitchen table ${cat}" data-cat="${cat}">
+      <div class="props" aria-hidden="true">${(PROPS[cat] ?? []).map((p, i) => `<span class="prop p${i}">${art.props[p]}</span>`).join('')}</div>
       <nav class="kitchen-nav">
         <a href="#/recipes">${icon.back}stove</a>
       </nav>
       <div class="table-layout${r ? ' cooking' : ''}">
         ${side(items.slice(0, Math.ceil(items.length / 2)), 'left')}
-        <article class="recipe-book"><span class="bookmark" aria-hidden="true"></span><div class="rb-page paper">${r ? recipePage(r, found) : indexPage(cat)}</div></article>
+        <article class="recipe-book"><span class="bookmark" aria-hidden="true"></span><div class="rb-page paper">${page}</div></article>
         ${side(items.slice(Math.ceil(items.length / 2)), 'right')}
       </div>
     </section>`,
-    mount(from) {
-      const scene = main.firstElementChild;
-      const page = $('.rb-page');
+    mount() {
+      mountFind(main);
       if (r) mountRecipe(r);
-      if (from?.to !== 'kitchen') return; // arriving from the diary: the magic reveal plays instead
-      if (from.view === 'recipes' && !from.arg) {
-        play(scene, [{ opacity: 0, transform: 'scale(.35)', transformOrigin: c.origin }, { opacity: 1, transform: 'none', transformOrigin: c.origin }], { duration: 650 });
-      } else {
-        const back = !r; // index after a recipe: the page turns back
-        play(page, [{ transform: `rotateY(${back ? 70 : -70}deg)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(.3,.6,.3,1)' });
-      }
-      scene.querySelectorAll('.ing').forEach((b, i) => play(b, [{ opacity: 0, transform: 'translateY(-18px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: 150 + i * 45, fill: 'backwards', easing: 'cubic-bezier(.3,1.5,.5,1)' }));
+      main.querySelectorAll('button.ing').forEach((b, i) => play(b, [{ opacity: 0, transform: 'translateY(-18px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: 150 + i * 45, fill: 'backwards', easing: 'cubic-bezier(.3,1.5,.5,1)' }));
     },
   };
 }
+
+// The print clip: the printer gets just the recipe page (see @media print); "Save as PDF" is one of its printers.
+document.addEventListener('click', (e) => { if (e.target.closest('.clip.print')) { sfx.page(); setTimeout(print, 150); } });
 
 // Tap an ingredient on the table and its rows light up in the book, and the other way round.
 function mountRecipe(r) {
@@ -244,7 +274,7 @@ function mountRecipe(r) {
     light(on ? null : b.dataset.i);
     if (!on) main.querySelector(`td.lit`)?.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
   }));
-  main.querySelectorAll('td.ing').forEach((td) => (td.onclick = () => {
+  main.querySelectorAll('td.ing[data-i], .prep-board li[data-i]').forEach((td) => (td.onclick = () => {
     sfx.pop();
     light(td.dataset.i);
     play(main.querySelector(`.ing[data-i="${td.dataset.i}"]`), [{ transform: 'none' }, { transform: 'translateY(-8px) rotate(-6deg)' }, { transform: 'none' }], { duration: 400 });

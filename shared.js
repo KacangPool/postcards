@@ -84,3 +84,21 @@ export async function turnLeaf(page, { from, to, front, back, keep = false, dura
   page.style.visibility = '';
   leaf.remove();
 }
+
+// ---------- search on a list page ----------
+// A search box; rows carry data-find (the words to match) and groups data-group (hidden when nothing in them matches).
+export const findBox = (what) => `<label class="find"><span class="find-icon" aria-hidden="true"></span><input type="search" placeholder="search ${what}…" aria-label="Search ${what}" autocomplete="off" enterkeyhint="search"></label>`;
+const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export function mountFind(root) {
+  const input = root.querySelector('.find input');
+  if (!input) return;
+  input.oninput = () => {
+    const q = plain(input.value.trim());
+    root.querySelectorAll('[data-find]').forEach((row) => (row.hidden = !!q && !plain(row.dataset.find).includes(q)));
+    root.querySelectorAll('[data-group]').forEach((g) => (g.hidden = !g.querySelector('[data-find]:not([hidden])')));
+    const none = root.querySelector('.find-none');
+    if (none) none.hidden = !q || !!root.querySelector('[data-find]:not([hidden])');
+  };
+  // Enter opens the first match
+  input.onkeydown = (e) => { if (e.key === 'Enter') root.querySelector('[data-find]:not([hidden]) a')?.click(); };
+}
