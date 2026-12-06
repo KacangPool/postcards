@@ -772,18 +772,18 @@ dialog button:disabled { opacity: .6; }
    see-through flags go somewhere; wooden clips further down do something with this page. They stand on end like the
    name tabs, and the book leaves room on that edge, so only a sliver of each lies on the page. */
 .back-link, .to-diary, .kitchen-nav { display: none; } /* the flags replace the pages' own back links */
-.recipe-book { margin-right: 26px; }
-.cook-book { width: min(100% - 26px, 1060px); }
-.book.journal { padding-left: 26px; }
-.flags { position: absolute; z-index: 7; top: 70px; display: flex; flex-direction: column; gap: 6px; }
-.flags.right { right: -30px; align-items: start; }
+.recipe-book { margin-right: 22px; }
+.cook-book { width: min(100% - 22px, 1060px); }
+.book.journal { padding-left: 22px; }
+.flags { position: absolute; z-index: 7; top: 70px; display: flex; flex-direction: column; gap: 4px; }
+.flags.right { right: -26px; align-items: start; }
 .flags.left { left: 0; align-items: end; }
 .flag, .clip {
-  writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; width: 34px; padding: .6rem 0;
+  writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; width: 28px; padding: .4rem 0;
   color: var(--ink); text-decoration: none; transition: translate .2s;
 }
 .flag {
-  font: 400 .95rem/1 var(--hand); white-space: nowrap; mix-blend-mode: multiply;
+  font: 400 .8rem/1 var(--hand); white-space: nowrap; mix-blend-mode: multiply;
   border-radius: 2px; box-shadow: 0 1px 1px #0000001f;
 }
 .flag.back { background: #ff7fb4b8; }
@@ -795,40 +795,40 @@ dialog button:disabled { opacity: .6; }
 .flag.table.drinks { background: #7cc8ffb3; }
 .left .flag:hover, .left .flag:focus-visible, .left .clip:hover, .left .clip:focus-visible { translate: -4px 0; }
 .right .flag:hover, .right .flag:focus-visible, .right .clip:hover, .right .clip:focus-visible { translate: 4px 0; }
-.book.journal .flags.left { top: 120px; }
+.book.journal .flags.left { top: 110px; }
 .cook-book .flags.right { top: 40px; }
-.recipe-book .flags.right { top: 54px; }
+.recipe-book .flags.right { top: 40px; }
 
 /* wooden clips: a peg clamped on the page edge, a groove between its two jaws, a steel spring at the top */
-.clips { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; align-items: inherit; }
+.clips { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; align-items: inherit; }
 .clip {
-  position: relative; padding-top: 1.55rem; border: 0; border-radius: 7px; cursor: pointer;
-  font: .8rem var(--type); letter-spacing: .12em; text-transform: uppercase; color: #3b2414;
+  position: relative; padding-top: 1.2rem; border: 0; border-radius: 6px; cursor: pointer;
+  font: .64rem var(--type); letter-spacing: .12em; text-transform: uppercase; color: #3b2414;
   background: linear-gradient(90deg, #0000 47%, #5a341f40 47% 53%, #0000 53%), repeating-linear-gradient(-2deg, #0000 0 9px, #7a4a241a 9px 10px), linear-gradient(90deg, #e6bb86, #c38a52);
   box-shadow: 0 3px 4px #0000004d, inset 1px 0 0 #fff7, inset -2px 0 0 #8a5a3340;
 }
 .clip::before { /* the spring */
-  content: ""; position: absolute; top: 6px; left: 50%; width: 12px; height: 12px; translate: -50% 0; border-radius: 50%;
+  content: ""; position: absolute; top: 5px; left: 50%; width: 9px; height: 9px; translate: -50% 0; border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #f4f6f7, #9aa3a9 60%, #5f666b); box-shadow: 0 1px 1px #0006;
 }
-.clip.manual { width: 42px; font-size: .95rem; border-radius: 9px; }
-.right .clip.manual { margin-right: -8px; }
-.left .clip.manual { margin-left: -8px; }
+.clip.manual { width: 34px; font-size: .74rem; border-radius: 8px; }
+.right .clip.manual { margin-right: -6px; }
+.left .clip.manual { margin-left: -6px; }
 
 /* the Names note: the highest tab on the postcards' right edge, above the name tabs, sticking out a little further */
 .names-note {
   position: absolute; z-index: 7; top: 30px; right: -6px; display: flex; align-items: center; justify-content: center;
-  writing-mode: vertical-rl; width: 34px; padding: .6rem 0; background: #ffe066c9 var(--grain); mix-blend-mode: multiply;
-  color: var(--ink); text-decoration: none; font: 700 1rem var(--hand); border-radius: 2px 6px 6px 2px; box-shadow: 0 1px 2px #0000002e; transition: translate .2s;
+  writing-mode: vertical-rl; width: 28px; padding: .45rem 0; background: #ffe066c9 var(--grain); mix-blend-mode: multiply;
+  color: var(--ink); text-decoration: none; font: 700 .85rem var(--hand); border-radius: 2px 6px 6px 2px; box-shadow: 0 1px 2px #0000002e; transition: translate .2s;
 }
 .names-note:hover, .names-note:focus-visible { translate: 4px 0; }
 @media (min-width: 900px) {
-  .flag, .clip { width: 38px; }
-  .flag { font-size: 1.05rem; }
-  .clip.manual { width: 46px; }
-  .book.journal { padding-left: 40px; }
+  .flag, .clip { width: 30px; }
+  .flag { font-size: .88rem; }
+  .clip.manual { width: 36px; }
+  .book.journal { padding-left: 34px; }
   .book.journal .flags.left { left: 4px; top: 96px; }
-  .names-note { top: 40px; width: 38px; }
+  .names-note { top: 40px; width: 30px; }
 }
 
 /* ---------- search box on a list page ---------- */
