@@ -289,7 +289,7 @@ export const ingredientArt = (kind) => INGREDIENT_ART[kind] ?? INGREDIENT_ART.ja
 // and a rayed sun on the blade, an upswept guard and a teardrop pommel. Its chain runs up off the top of the book, so
 // it hangs from something you don't see.
 const STARS = [0, 1, 2, 3, 4, 5, 6].map((i) => `<circle cx="${30 + (i % 2 ? 1.6 : -1.6)}" cy="${262 + i * 10}" r="1.3"/>`).join('');
-export const sword = svg('0 0 60 640', `
+const SWORD = `
   ${w(`<path d="M25 224h10l-1 380-4 30-4-30z" fill="${C.steel}"/>
     <path d="M4 206c6 6 14 10 26 10s20-4 26-10c-2 8-10 16-26 16S6 214 4 206z" fill="#8d969c"/>
     <rect x="26" y="140" width="8" height="70" rx="3" fill="#3d3029"/>
@@ -301,7 +301,20 @@ export const sword = svg('0 0 60 640', `
     <path d="M4 206c6 6 14 10 26 10s20-4 26-10c-2 8-10 16-26 16S6 214 4 206z"/>
     <path d="M25 224l1 380 4 30 4-30 1-380"/><path d="M30 350v250" opacity=".45"/>
     <circle cx="30" cy="244" r="3.2"/><path d="M30 237v-3M30 251v3M23 244h-3M37 244h3M25 239l-2-2M35 239l2-2M25 249l-2 2M35 249l2 2"/>
-    <path d="M33 333a5 5 0 1 1 0-8a4 4 0 1 0 0 8z"/>`)}`, 'sword');
+    <path d="M33 333a5 5 0 1 1 0-8a4 4 0 1 0 0 8z"/>`)}`;
+export const sword = svg('0 0 60 640', SWORD, 'sword');
+// The hilt up close, reading the blade: the upswept guard runs off both sides of the screen, the grip above it.
+// The blade below is 50 of its 300 units wide, so drawn 6 blades wide it meets the steel exactly.
+export const swordHilt = svg('0 0 300 60', `
+  <rect x="133" y="-6" width="34" height="38" rx="4" fill="#3d3029"/>
+  <path d="M133 0l34 9M133 11l34 9M133 22l34 9" stroke="#2a201b" stroke-width="2" fill="none"/>
+  <path d="M0 20C50 38 110 42 150 42S250 38 300 20C290 38 240 54 150 54S10 38 0 20z" fill="#9aa3a9" stroke="#4a5257" stroke-width="1.2"/>
+  <path d="M24 30C70 44 115 47 150 47S230 44 276 30" fill="none" stroke="#eef2f3" stroke-width="1.6" opacity=".8"/>
+  <path d="M125 54h50v6h-50z" fill="#cbd3d7"/>`, 'hilt-art');
+// What is engraved on the blade, drawn large: the rayed sun by the hilt, a star between the lines, the moon at the end.
+export const bladeSun = svg('0 0 40 40', k(`<circle cx="20" cy="20" r="7"/><path d="M20 4v6M20 30v6M4 20h6M30 20h6M9 9l4 4M27 27l4 4M31 9l-4 4M13 27l-4 4"/>`), 'blade-sign');
+export const bladeStar = svg('0 0 40 24', k(`<path d="M20 4l2.4 5.6 6 .6-4.6 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.6-4 6-.6z"/>`), 'blade-sign star');
+export const bladeMoon = svg('0 0 40 40', k(`<path d="M25 8a13 13 0 1 0 0 24a10 10 0 1 1 0-24z"/>`), 'blade-sign');
 
 // A pencilled arrow, drawn right to left, ending in a head pointing left.
 export const arrowToSword = svg('0 0 90 46', k(`<path d="M86 40C64 44 36 36 14 14"/><path d="M14 14l3 11M14 14l11 2"/>`), 'arrow-to');
