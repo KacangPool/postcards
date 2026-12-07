@@ -104,14 +104,14 @@ const onePage = (root) => !!root.querySelector('.rb-page') || (!!root.querySelec
 
 // How long each step takes: a page folds up one length at a time, rests a moment, then turns over (or the book is
 // put away). The rest is the buffer between pages: the next page is fetched while this one folds.
-const T = { fold: 560, rest: 220, glide: 480, turn: 1000, heavy: 1150, riffle: 850, out: 750, in: 700 };
+const T = { fold: 560, rest: 220, turn: 1000, heavy: 1150, riffle: 850, out: 750, in: 700 };
 const EASE = 'cubic-bezier(.45,.05,.25,1)';
 
 // The page you were on, lifted off the book, in three steps:
 // 1. now: a copy lies over the page; a longer page folds back up one length at a time (`folded` resolves when done,
 //    plus a short rest). Under the lifted lengths there is only the desk: the taped-on paper is not part of the book.
 // 2. before(html): just before the next page is drawn, see whether it is in this book or another one.
-// 3. after(): the next page lies underneath. The folded page settles onto it and turns over (forward to the left,
+// 3. after(): the next page lies underneath. The folded page turns over where it is (forward to the left,
 //    back to the right; in a one-page book going back, the page before comes back over from the left), or, going to
 //    another book, this book is put aside and the other slides in. Returns the ms until the new page is uncovered.
 function liftPage(from, next) {
@@ -207,11 +207,7 @@ function liftPage(from, next) {
         box.prepend(old, sheet);
         main.style.opacity = '0';
       }
-      const dy = swapBooks || hold ? 0 : q.top - pr.top;
-      if (Math.abs(dy) > 6) { // the folded page settles where the new page lies
-        box.animate([{ transform: 'none' }, { transform: `translateY(${dy}px)` }], { duration: T.glide, delay: at, easing: EASE, fill: 'both' });
-        at += T.glide;
-      }
+      const dy = 0; // the folded page turns where it is: it never slides down to where the new page starts
       let runs, reveal;
       if (swapBooks) { // put this book aside; the other one slides in
         const away = forward ? -1 : 1;
