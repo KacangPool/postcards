@@ -9,15 +9,19 @@ const clamp = (v, m = 1) => Math.max(-m, Math.min(m, v));
 
 // ---------- tilt parallax: --tx/--ty (-1..1) on #main, CSS moves each layer by its own depth ----------
 let tx = 0, ty = 0, gx = 0, gy = 0, base = null, ticking = false;
+const LAYERS = '.sticker, .desk-props > *, .bookmark, .burner .ware, .station .item'; // the parallax layers in style.css
 function aim(x, y) {
-  gx = clamp(x); gy = clamp(y);
+  const nx = Math.round(clamp(x) * 25) / 25, ny = Math.round(clamp(y) * 25) / 25; // ignore hand tremble: steps of .04
+  if (nx === gx && ny === gy) return;
+  gx = nx; gy = ny;
   if (!ticking && !calm.matches) { ticking = true; requestAnimationFrame(step); }
 }
 function step() {
-  tx += (gx - tx) * 0.1; ty += (gy - ty) * 0.1;
-  main.style.setProperty('--tx', tx.toFixed(3));
-  main.style.setProperty('--ty', ty.toFixed(3));
-  ticking = Math.abs(gx - tx) + Math.abs(gy - ty) > 0.002;
+  tx += (gx - tx) * 0.12; ty += (gy - ty) * 0.12;
+  if (document.querySelector('.turn')) return (ticking = false); // hold still while a page turns
+  // set on the moving things themselves, not on #main: then only they get restyled, not the whole page
+  for (const el of main.querySelectorAll(LAYERS)) { el.style.setProperty('--tx', tx.toFixed(2)); el.style.setProperty('--ty', ty.toFixed(2)); }
+  ticking = Math.abs(gx - tx) + Math.abs(gy - ty) > 0.01;
   if (ticking) requestAnimationFrame(step);
 }
 addEventListener('deviceorientation', (e) => {

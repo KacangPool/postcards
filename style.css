@@ -167,7 +167,7 @@ h1, h2 { font-weight: 400; }
 }
 .book.spread::before { content: ""; position: absolute; inset: -9px -10px; z-index: -1; border-radius: 10px; background: var(--cloth-deep) var(--grain); box-shadow: 0 30px 40px -16px #000d; }
 .book.spread::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper); border-radius: 3px; box-shadow: 2px 2px 0 #ece2cd, -2px 2px 0 #ece2cd, 3px 4px 0 #e0d4bb, -3px 4px 0 #e0d4bb; }
-.book.spread.shut::before { left: 50%; }
+.book.spread.shut::before, .book.spread.shut::after { left: 50%; }
 .book.spread .page { flex: 1 1 50%; overflow: hidden; container-type: size; }
 .page.left { border-radius: 3px 0 0 3px; box-shadow: inset -26px 0 26px -18px #5a3e2a70; }
 .page.right { border-radius: 0 3px 3px 0; box-shadow: inset 26px 0 26px -18px #5a3e2a70; }
@@ -776,11 +776,11 @@ dialog button:disabled { opacity: .6; }
 .back-link, .to-diary, .kitchen-nav { display: none; } /* the flags replace the pages' own back links */
 .recipe-book { --edge: 0px; margin-right: 50px; }
 .cook-book { --edge: 0px; width: min(100% - 50px, 1060px); margin-left: max(0px, (100% - 1060px) / 2); }
-.book.journal { --edge: 54px; padding-right: 50px; }
+.book.journal { --edge: 54px; --edge-l: 48px; padding-right: 50px; padding-left: var(--edge-l); }
 .flags { position: absolute; z-index: 7; top: 40px; left: calc(100% - var(--edge) - 12px); display: flex; flex-direction: column; align-items: start; gap: 4px; }
 .flag, .clip, .names-note { display: flex; align-items: center; min-height: 32px; color: var(--ink); text-decoration: none; white-space: nowrap; transition: translate .2s; }
 .flag {
-  padding: .1rem .55rem .1rem 8px; font: 400 .78rem/1.1 var(--hand); mix-blend-mode: multiply;
+  padding: .1rem .55rem .1rem 8px; font: 400 .78rem/1.1 var(--hand);
   border-radius: 2px 6px 6px 2px; box-shadow: 0 1px 1px #0000001f;
 }
 .flag.back { background: #ff7fb4b8; }
@@ -791,6 +791,22 @@ dialog button:disabled { opacity: .6; }
 .flag.table.dessert { background: #d6a6ffb8; }
 .flag.table.drinks { background: #7cc8ffb3; }
 .flags a:hover, .flags a:focus-visible, .flags button:hover, .flags button:focus-visible, .index-tabs:hover .itab { translate: 4px 0; }
+/* the postcards' flags on the left edge, mirrored */
+.flags.left { left: auto; right: calc(100% - var(--edge-l) - 12px); align-items: end; }
+.flags.left .clips { align-items: end; }
+.flags.left .flag { padding: .1rem 8px .1rem .55rem; border-radius: 6px 2px 2px 6px; }
+.flags.left .clip { padding: 0 8px 0 18px; font-size: .62rem; }
+.flags.left .clip.manual { font-size: .68rem; }
+.flags.left .clip::before { right: auto; left: 6px; }
+.flags.left a:hover, .flags.left a:focus-visible, .flags.left button:hover, .flags.left button:focus-visible { translate: -4px 0; }
+.flags.names { top: 30px; }
+/* the red ribbon: closes the diary from any page (on the first page it hangs from the bottom) */
+.flag.close {
+  margin-top: 12px; border: 0; cursor: pointer; color: #fbe9e4; background: var(--seal); font: .62rem var(--type); letter-spacing: .06em; text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
+  padding-right: 14px;
+}
+.flags.left .flag.close { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 7px 50%); padding: .1rem 8px .1rem 14px; }
 
 /* wooden clips: a peg clamped on the page edge, a groove between its two jaws, a steel spring at the outer end */
 .clips { display: flex; flex-direction: column; align-items: start; gap: 6px; margin-top: 12px; }
@@ -808,11 +824,11 @@ dialog button:disabled { opacity: .6; }
 
 /* the Names note: a yellow sticky note on top, sticking out a little further */
 .names-note {
-  margin: 0 0 6px 4px; padding: .1rem .65rem .1rem 8px; background: #ffe066c9 var(--grain); mix-blend-mode: multiply;
+  margin: 0 0 6px 4px; padding: .1rem .65rem .1rem 8px; background: #ffe066d9 var(--grain);
   font: 700 .88rem var(--hand); border-radius: 2px 6px 6px 2px; box-shadow: 0 1px 2px #0000002e; rotate: -2deg;
 }
 @media (min-width: 900px) {
-  .book.journal { --edge: 64px; padding: 1.2rem 64px 0; }
+  .book.journal { --edge: 64px; --edge-l: 64px; padding: 1.2rem 64px 0; }
   .book.journal .flags { top: 60px; }
   .book.journal::before { /* the green cover: as long as the first page; longer pages are paper taped on below it */
     content: ""; position: absolute; z-index: 0; top: calc(1.2rem - 10px); left: calc(var(--edge) - 10px); right: calc(var(--edge) - 10px);
@@ -849,7 +865,7 @@ dialog button:disabled { opacity: .6; }
 /* ---------- the sword bookmark hanging in the middle of the first page; its chain runs up off the book ---------- */
 .sword-mark {
   position: absolute; z-index: 6; left: 50%; top: calc(var(--page-h) * -.24); padding: 0 8px; translate: -50% 0;
-  transform-origin: 50% 0; --tilt: -1.5deg; animation: sway 8s ease-in-out infinite; filter: drop-shadow(3px 7px 3px #0006);
+  transform-origin: 50% 0; --tilt: -1.5deg; animation: sway 8s ease-in-out infinite; filter: drop-shadow(3px 7px 3px #0006); will-change: rotate;
 }
 .sword-mark .art { width: auto; height: calc(var(--page-h) * 1.065); } /* half again as big as it was: a heavy blade, its tip far down the page */
 .sword-mark .k { stroke-width: 1.8px; }
@@ -905,6 +921,7 @@ dialog button:disabled { opacity: .6; }
 
 /* ---------- a page turning over: a copy of the old page lifts off the new one ---------- */
 .turn { position: fixed; inset: 0; z-index: 30; perspective: 2200px; pointer-events: none; }
+.turn *, .turn ::before, .turn ::after { animation: none !important; transition: none !important; } /* the copies stand still: cheaper */
 .turn .leaf .face { box-shadow: 0 0 22px #0000002e; }
 .leaf .shade { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: linear-gradient(90deg, #3a2e2810, #3a2e2866); }
 .leaf .back .shade { background: linear-gradient(-90deg, #3a2e2810, #3a2e2859); }
@@ -930,7 +947,8 @@ dialog button:disabled { opacity: .6; }
 
 /* ---------- tilt parallax: each layer moves by its own depth (--z) as the phone tilts; dragged things keep their offset ---------- */
 #main { --tx: 0; --ty: 0; }
-.sticker, .desk-props > *, .bookmark, .burner .ware, .station .item, .snap-stack {
+.sticker, .desk-props > *, .bookmark, .burner .ware, .station .item {
+  will-change: translate;
   translate: calc(var(--dx, 0px) + var(--tx) * var(--z, 5px)) calc(var(--dy, 0px) + var(--ty) * var(--z, 5px));
 }
 .desk-props > * { --z: 12px; }
@@ -938,7 +956,6 @@ dialog button:disabled { opacity: .6; }
 .sticker { --z: 9px; }
 .bookmark { --z: 4px; }
 .burner .ware { --z: 7px; }
-.snap-stack { --z: 3px; }
 .sticker, .desk-props:not(.over) > * { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; }
 .held { cursor: grabbing !important; scale: 1.06; z-index: 9 !important; }
 .pile-entry .open { touch-action: pan-y; } /* sideways pushes the top postcard, up and down still scrolls */

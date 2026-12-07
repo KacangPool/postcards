@@ -30,7 +30,7 @@ blob.width = blob.height = 64;
 }
 
 function size() {
-  const d = Math.min(devicePixelRatio || 1, 2);
+  const d = 1; // steam is soft anyway: a full-resolution canvas only costs
   cv.width = innerWidth * d;
   cv.height = innerHeight * d;
   ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -65,12 +65,15 @@ function go() {
 }
 
 function frame(now) {
+  if (now - last < 30) return requestAnimationFrame(frame); // about 30 frames a second is plenty for steam
   const dt = Math.min(50, now - last) / 16.7; // in 60fps frames, so a slow phone doesn't jump
   last = now;
   emitters = emitters.filter((m) => m.el.isConnected);
+  const busy = document.querySelector('dialog[open], .turn');
   for (const m of emitters) {
+    if (busy) break; // no new steam under a dialog or while a page turns
     const r = m.el.getBoundingClientRect();
-    if (!m.el.offsetParent || r.bottom < 0 || r.top > innerHeight || document.querySelector('dialog[open]')) continue;
+    if (!m.el.offsetParent || r.bottom < 0 || r.top > innerHeight) continue;
     m.due += (m.rate * dt) / 60;
     for (; m.due >= 1; m.due--) {
       const cx = r.left + r.width / 2 + (Math.random() - 0.5) * r.width * 0.45;

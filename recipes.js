@@ -93,19 +93,19 @@ function stoveScene() {
         </div>
       </div>
     </section>`,
-    mount(from) {
+    mount(from, reveal = 0) {
       main.querySelectorAll('.burner, .station').forEach((a) => a.addEventListener('click', () => VOICE[a.classList[1]]()));
-      setTimeout(() => main.querySelectorAll('.desk-props .flour').forEach((f) => puff(f, 30)), 400);
+      setTimeout(() => main.querySelectorAll('.desk-props .flour').forEach((f) => puff(f, 30)), reveal + 400);
       if (from?.to === 'kitchen') return; // back from a table: everything is already set out
       main.querySelectorAll('.burner').forEach((b, i) => {
         const [x, y, r] = SET_DOWN[b.classList[1]];
-        const delay = 300 + i * 280;
+        const delay = reveal + 300 + i * 280;
         play(b.querySelector('.ware'), [
-          { opacity: 0, transform: `translate(${x}%, ${y}%) rotate(${r}deg) scale(1.3)`, filter: 'drop-shadow(0 40px 18px #00000026)' },
+          { opacity: 0, transform: `translate(${x}%, ${y}%) rotate(${r}deg) scale(1.3)` },
           { opacity: 1, offset: 0.3 },
-          { transform: 'translate(0, -4%) scale(1.06)', filter: 'drop-shadow(0 18px 10px #00000040)', offset: 0.78 },
+          { transform: 'translate(0, -4%) scale(1.06)', offset: 0.78 },
           { transform: 'scale(.97)', offset: 0.9 },
-          { opacity: 1, transform: 'none', filter: 'drop-shadow(0 3px 2px #00000033)' },
+          { opacity: 1, transform: 'none' },
         ], { duration: 760, delay, fill: 'backwards', easing: 'cubic-bezier(.35,.6,.3,1)' });
         if (!calm.matches) setTimeout(() => sfx.clink(i ? 1.25 : 0.85), delay + 600);
         play(b.querySelector('.tag'), [{ opacity: 0, transform: 'translateY(8px) rotate(-6deg)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: delay + 650, fill: 'backwards' });
@@ -115,14 +115,14 @@ function stoveScene() {
           { opacity: 0, transform: `translate(${s ? 30 : -30}px, -40px) rotate(${i % 2 ? 14 : -14}deg) scale(1.25)` },
           { opacity: 1, transform: 'translateY(-4px) scale(1.04)', offset: 0.8 },
           { opacity: 1, transform: 'none' },
-        ], { duration: 650, delay: 500 + s * 700 + i * 220, fill: 'backwards', easing: 'cubic-bezier(.35,.6,.3,1)' }));
-        play(st.querySelector('.mess'), [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 900 + s * 700, fill: 'backwards' });
-        if (!s) setTimeout(() => puff(st.querySelector('.bowl'), 50), 1500); // the whisk sends up a little flour
-        play(st.querySelector('.tag'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 1300 + s * 700, fill: 'backwards' });
+        ], { duration: 650, delay: reveal + 500 + s * 700 + i * 220, fill: 'backwards', easing: 'cubic-bezier(.35,.6,.3,1)' }));
+        play(st.querySelector('.mess'), [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: reveal + 900 + s * 700, fill: 'backwards' });
+        if (!s) setTimeout(() => puff(st.querySelector('.bowl'), 50), reveal + 1500); // the whisk sends up a little flour
+        play(st.querySelector('.tag'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: reveal + 1300 + s * 700, fill: 'backwards' });
       });
       main.querySelectorAll('.sticker, .kitchen-note').forEach((el, i) => play(el, [
         { opacity: 0, transform: 'scale(1.4) rotate(-12deg)' }, { opacity: 1, transform: 'none' },
-      ], { duration: 450, delay: 1400 + i * 120, fill: 'backwards', easing: 'cubic-bezier(.3,1.3,.5,1)' }));
+      ], { duration: 450, delay: reveal + 1400 + i * 120, fill: 'backwards', easing: 'cubic-bezier(.3,1.3,.5,1)' }));
     },
   };
 }
@@ -248,10 +248,10 @@ function tableScene(cat, r) {
         ${side(items.slice(Math.ceil(items.length / 2)), 'right')}
       </div>
     </section>`,
-    mount() {
+    mount(from, reveal = 0) {
       mountFind(main);
       if (r) mountRecipe(r);
-      main.querySelectorAll('button.ing').forEach((b, i) => play(b, [{ opacity: 0, transform: 'translateY(-18px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: 150 + i * 45, fill: 'backwards', easing: 'cubic-bezier(.3,1.5,.5,1)' }));
+      main.querySelectorAll('button.ing').forEach((b, i) => play(b, [{ opacity: 0, transform: 'translateY(-18px) scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: reveal + 150 + i * 45, fill: 'backwards', easing: 'cubic-bezier(.3,1.5,.5,1)' }));
     },
   };
 }

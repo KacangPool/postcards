@@ -37,19 +37,32 @@ async function route() {
   const [view = '', arg, sub] = location.hash.slice(2).split('/');
   const to = view === 'postcards' ? 'postcards' : view === 'recipes' || view === 'recipe' ? 'kitchen' : 'home';
   const next = { to, view, arg, sub, hash: location.hash || '#/', prev: current?.hash ?? '' };
-  $('#add').hidden = !((to === 'postcards' && arg !== 'manual') || (view === 'recipes' && arg && arg !== 'manual'));
+  const id = ++routing;
+  // the page you leave starts folding up at once, while the next page is fetched: that is the wait between pages
+  const reading = (r) => r?.view === 'manual';
+  const lifted = current && current.hash !== next.hash && !reading(next) && !reading(current) && !turning ? liftPage(current, next) : null;
   try {
-    const scene = view === 'manual' ? manualScene() : to === 'home' ? spreadScene() : to === 'postcards' ? await journalScene(arg) : await recipeScene(view, arg);
-    await swap(current, next, scene);
+    const [scene] = await Promise.all([
+      view === 'manual' ? manualScene() : to === 'home' ? spreadScene() : to === 'postcards' ? journalScene(arg) : recipeScene(view, arg),
+      lifted?.folded,
+    ]);
+    if (id !== routing) return lifted?.drop(); // another page was asked for meanwhile
+    $('#add').hidden = !((to === 'postcards' && arg !== 'manual') || (view === 'recipes' && arg && arg !== 'manual'));
+    await swap(current, next, scene, lifted);
     place(main);
     fx.scan();
     navNotes(next);
     fitPages();
     if (sub === 'find') main.querySelector('.find input')?.focus();
+    if (closing && to === 'home') closeDiary();
   } catch (err) {
+    lifted?.drop();
     fail(err.message);
   }
 }
+let routing = 0;
+let turning = false; // a page is still turning: a new route waits for nothing and just swaps
+let closing = false; // on the way back to the first page to close the diary
 
 // Where each page lies in the book, front to back: the kitchen before the first page, the postcards after it.
 // Inside a section, going deeper turns forward. Leaving for the other section flips through many pages at once.
@@ -62,18 +75,18 @@ function pos(r) {
   return { '': -60, all: -55, manual: -30 }[r.arg ?? ''] ?? -54 + TABLES.indexOf(r.arg);
 }
 
-async function swap(from, next, scene) {
+async function swap(from, next, scene, lifted) {
   const reading = (r) => r?.view === 'manual';
-  const lifted = from && from.hash !== next.hash && !reading(next) && !reading(from) ? liftPage(from, next) : null; // a copy of the page you leave
   const sword = reading(from) ? main.querySelector('.sword-read') : null; // looking up from the sword: keep it to shrink back
   if (sword) document.body.append(sword);
+  lifted?.before(scene.html);
   main.innerHTML = scene.html;
   window.scrollTo(0, 0);
   current = next;
   const el = main.firstElementChild;
   if (next.to === 'home' && !reading(next) && firstOpen) openCover();
   firstOpen = false;
-  const reveal = lifted?.() ?? 0; // ms until the new page lies open
+  const reveal = lifted?.after() ?? 0; // ms until the new page lies open
   scene.mount?.(from, reveal);
   if (sword) lookUp(sword);
   if (next.to === 'postcards' && from?.to !== 'postcards') {
@@ -89,15 +102,18 @@ const wide = () => matchMedia('(min-width: 900px)').matches;
 const bookOf = (root) => (root.querySelector('.recipe-book') ? `rb:${root.querySelector('[data-cat]')?.dataset.cat ?? ''}` : 'diary');
 const onePage = (root) => !!root.querySelector('.rb-page') || (!!root.querySelector('.book.journal .page') && !wide());
 
-// How long each step takes: a page folds up one length at a time, then turns over (or the book is put away).
-const T = { fold: 560, glide: 480, turn: 1000, heavy: 1150, riffle: 850, out: 750, in: 700 };
+// How long each step takes: a page folds up one length at a time, rests a moment, then turns over (or the book is
+// put away). The rest is the buffer between pages: the next page is fetched while this one folds.
+const T = { fold: 560, rest: 220, glide: 480, turn: 1000, heavy: 1150, riffle: 850, out: 750, in: 700 };
 const EASE = 'cubic-bezier(.45,.05,.25,1)';
 
-// The page you were on, lifted off the book. A folded-out page first folds back up, one length at a time, and settles
-// where the new page lies; then, in the same book, it turns over to show the new page underneath (forward: to the left,
-// back: to the right, or in a one-page book the page before comes back from the left). Far jumps riffle through a
-// stack of pages. Going to another book, the old one is put aside and the new one slides in.
-// Returns a function to call once the new page is on screen; it returns the ms until the new page is uncovered.
+// The page you were on, lifted off the book, in three steps:
+// 1. now: a copy lies over the page; a longer page folds back up one length at a time (`folded` resolves when done,
+//    plus a short rest). Under the lifted lengths there is only the desk: the taped-on paper is not part of the book.
+// 2. before(html): just before the next page is drawn, see whether it is in this book or another one.
+// 3. after(): the next page lies underneath. The folded page settles onto it and turns over (forward to the left,
+//    back to the right; in a one-page book going back, the page before comes back over from the left), or, going to
+//    another book, this book is put aside and the other slides in. Returns the ms until the new page is uncovered.
 function liftPage(from, next) {
   if (calm.matches) return null;
   const scene = main.firstElementChild;
@@ -109,113 +125,135 @@ function liftPage(from, next) {
   const heavy = (a < 0 && b >= 10) || (a >= 10 && b < 0); // kitchen <-> postcards: the other end of the book
   const oldBook = bookOf(main), oldOne = onePage(main);
   const page = forward ? pages.at(-1) : pages[0];
-  const pr = page.getBoundingClientRect(), br = bookEl.getBoundingClientRect(), s = scene.getBoundingClientRect();
-  const half = page.matches('.book.journal .page') && wide(); // drawn as a spread: turn one half over the gutter
-  const copy = scene.cloneNode(true);
-  copy.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
-  copy.querySelectorAll('.desk-props, .props, .flags, .ingredients, .sword-read').forEach((x) => x.remove());
+  const pr = page.getBoundingClientRect(), s = scene.getBoundingClientRect();
+  const half = page.matches('.book.journal .page') && wide(); // drawn as a spread: only one half turns over the gutter
+  const strip = (node) => {
+    const c = node.cloneNode(true);
+    c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+    c.querySelectorAll('.desk-props, .props, .flags, .ingredients, .sword-read, .ribbon').forEach((x) => x.remove());
+    return c;
+  };
+  const copy = strip(scene);
   const base = pageLength();
   const el = (cls, css = '') => Object.assign(document.createElement('div'), { className: cls, style: css });
+  const r = { left: pr.left, right: pr.right, top: pr.top, width: pr.width };
   const faces = (node, top) => { // front: the page, back: plain paper
-    const f = el('face front', ''), bk = el('face back paper');
+    const f = el('face front'), bk = el('face back paper');
     f.innerHTML = bk.innerHTML = '<span class="shade"></span>';
-    if (node) { const c = node.cloneNode(true); c.style.cssText = `position:absolute;margin:0;left:${s.left - r.left}px;top:${s.top - top}px;width:${s.width}px;height:${s.height}px`; f.prepend(c); }
+    if (node) { const c = node.cloneNode(true); c.className += ' copy'; c.style.cssText = `position:absolute;margin:0;left:${s.left - r.left}px;top:${s.top - top}px;width:${s.width}px;height:${s.height}px`; f.prepend(c); }
     else f.classList.add('paper');
     return [f, bk];
   };
-  let r;
-
-  return () => {
-    const swapBooks = bookOf(main) !== oldBook;
-    const backIn = !swapBooks && !forward && oldOne && onePage(main);
-    r = swapBooks ? { left: br.left - 14, right: br.right + 14, top: br.top - 14, bottom: br.bottom + 14 } : { left: pr.left, right: pr.right, top: pr.top, bottom: pr.bottom };
-    if (half && !swapBooks) { if (forward) r.left = (pr.left + pr.right) / 2; else r.right = (pr.left + pr.right) / 2; }
-    r.width = r.right - r.left;
-    // the creases: one page length apart from the top of the page; segment k runs from cut[k] to cut[k + 1]
-    const n = page.matches('.rb-page, .book.journal .page') ? Math.max(1, Math.round(pr.height / base)) : 1;
-    const cut = [r.top, ...Array.from({ length: n - 1 }, (_, k) => pr.top + (k + 1) * base), r.bottom];
-    const box = el('turn');
-    box.style.perspectiveOrigin = `${forward || backIn ? r.left : r.right}px 50%`;
-    const hinge = forward || backIn ? 'hinge-left' : 'hinge-right';
-    const sheet = (node, i) => { // the page you leave on top, the riffled pages under it
-      const l = el(`leaf ${hinge}`, `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${cut[1] - r.top}px;z-index:${20 - i}`);
-      l.append(...faces(node, r.top));
-      box.append(l);
-      return l;
-    };
-    const leaves = [sheet(copy, 0), ...(heavy && !swapBooks ? [1, 2, 3, 4, 5] : []).map((i) => sheet(null, i))];
-    // the folded-out lengths hang from the page, each from the one above it
-    let parent = leaves[0];
-    const flaps = cut.slice(1, -1).map((c, k) => {
-      const f = el('flap', `top:${c - cut[k]}px;height:${cut[k + 2] - c}px`);
-      f.append(...faces(copy, c));
-      parent.append(f);
-      parent = f;
-      return { f, c };
-    });
-    document.body.append(box);
-    // fold up from the bottom, one length at a time; lengths below the screen fold out of sight at once
-    let t = 0;
-    for (const { f, c } of flaps.reverse()) {
-      const seen = c < innerHeight;
-      const opts = { duration: seen ? T.fold : 1, delay: t, easing: EASE, fill: 'both' };
-      f.animate([{ transform: 'translateZ(1px) rotateX(0deg)' }, { transform: 'translateZ(1px) rotateX(180deg)' }], opts);
-      f.firstElementChild.animate([{ opacity: 1 }, { opacity: 1, offset: 0.97 }, { opacity: 0 }], opts);
-      if (seen) {
-        f.querySelectorAll(':scope > .face > .shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { ...opts, fill: 'none' }));
-        setTimeout(sfx.card, t);
-        t += T.fold + 80;
-      }
-    }
-    // then the folded page settles where the new page lies
-    const to = main.querySelector('.rb-page, .book .page')?.getBoundingClientRect().top ?? pr.top;
-    const dy = swapBooks ? 0 : to - pr.top;
-    if (Math.abs(dy) > 6) {
-      box.animate([{ transform: 'none' }, { transform: `translateY(${dy}px)` }], { duration: T.glide, delay: t, easing: EASE, fill: 'both' });
-      t += T.glide;
-    }
-    let runs, reveal;
-    if (swapBooks) { // put this book aside; the other one slides in
-      const away = forward ? -1 : 1;
+  // the creases: one page length apart from the top of the page; segment k runs from cut[k] to cut[k + 1]
+  const n = page.matches('.rb-page, .book.journal .page') ? Math.max(1, Math.round(pr.height / base)) : 1;
+  const cut = [pr.top, ...Array.from({ length: n - 1 }, (_, k) => pr.top + (k + 1) * base), pr.bottom];
+  const box = el('turn');
+  const leaf = el('leaf', `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${cut[1] - r.top}px;z-index:20`);
+  leaf.append(...faces(copy, r.top));
+  box.append(leaf);
+  let parent = leaf;
+  const flaps = cut.slice(1, -1).map((c, k) => { // the folded-out lengths hang from the page, each from the one above
+    const f = el('flap', `top:${c - cut[k]}px;height:${cut[k + 2] - c}px`);
+    f.append(...faces(copy, c));
+    parent.append(f);
+    parent = f;
+    return { f, c };
+  });
+  document.body.append(box);
+  if (n > 1) page.style.clipPath = `inset(0 0 ${pr.height - base}px 0)`; // the real page below its first length is lifted
+  turning = true;
+  let t = 0;
+  for (const { f, c } of flaps.reverse()) { // fold up from the bottom; lengths below the screen fold out of sight at once
+    const seen = c < innerHeight;
+    const opts = { duration: seen ? T.fold : 1, delay: t, easing: EASE, fill: 'both' };
+    f.animate([{ transform: 'translateZ(1px) rotateX(0deg)' }, { transform: 'translateZ(1px) rotateX(180deg)' }], opts);
+    f.firstElementChild.animate([{ opacity: 1 }, { opacity: 1, offset: 0.97 }, { opacity: 0 }], opts);
+    if (seen) {
+      f.querySelectorAll(':scope > .face > .shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { ...opts, fill: 'none' }));
       setTimeout(sfx.card, t);
-      runs = [leaves[0].animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${away * 70}vw, 6vh) rotate(${away * 7}deg)`, opacity: 0 }], { duration: T.out, delay: t, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'both' }).finished];
-      const nb = main.querySelector('.recipe-book, .book');
-      if (nb) play(nb, [{ opacity: 0, transform: `translate(${-away * 60}px, 10px) rotate(${-away * 1.5}deg)` }, { opacity: 1, transform: 'none' }], { duration: T.in, delay: t + T.out * 0.45, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' });
-      reveal = t + T.out * 0.45;
-    } else if (backIn) { // the page before swings back over from the left; the old page stays put under it
-      const np = main.querySelector('.rb-page, .book .page');
-      const q = np.getBoundingClientRect();
-      const l = el('leaf hinge-left', `left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${Math.min(q.height, base)}px;z-index:25`);
-      const now = main.firstElementChild.cloneNode(true);
-      now.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
-      now.querySelectorAll('.desk-props, .props, .flags, .ingredients').forEach((x) => x.remove());
-      const ns = main.firstElementChild.getBoundingClientRect();
-      const f = el('face front'), bk = el('face back paper');
-      f.innerHTML = bk.innerHTML = '<span class="shade"></span>';
-      now.style.cssText = `position:absolute;margin:0;left:${ns.left - q.left}px;top:${ns.top - q.top}px;width:${ns.width}px;height:${ns.height}px`;
-      f.prepend(now);
-      l.append(f, bk);
-      box.append(l);
-      l.style.top = `${q.top - dy}px`; // the box has moved down by dy
-      l.style.opacity = '0'; // lying face down to the left until it turns
-      setTimeout(() => (l.style.opacity = ''), t);
-      setTimeout(sfx.page, t);
-      l.querySelectorAll('.shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: T.turn, delay: t, fill: 'both' }));
-      runs = [l.animate([{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }], { duration: T.turn, delay: t, easing: EASE, fill: 'both' }).finished];
-      reveal = t + T.turn;
-    } else { // turn the page over
-      const end = `rotateY(${forward ? -180 : 180}deg)`;
-      setTimeout(heavy ? sfx.riffle : sfx.page, t);
-      runs = leaves.map((l, i) => {
-        const duration = heavy ? (i ? T.riffle : T.heavy) : T.turn;
-        const delay = t + (i ? 300 + i * 140 : 0);
-        l.querySelectorAll(':scope > .face > .shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration, delay, fill: 'both' }));
-        return l.animate([{ transform: 'rotateY(0deg)' }, { transform: end, opacity: 1, offset: 0.88 }, { transform: end, opacity: 0 }], { duration, delay, easing: EASE, fill: 'both' }).finished;
-      });
-      reveal = t + T.turn * 0.35;
+      t += T.fold + 80;
     }
-    Promise.all(runs).catch(() => {}).finally(() => box.remove());
-    return reveal;
+  }
+  const folded = new Promise((done) => setTimeout(done, t + T.rest));
+  let swapBooks = false, backIn = false, old = null;
+  const drop = () => { box.remove(); page.style.clipPath = ''; turning = false; };
+
+  return {
+    folded, drop,
+    before(html) {
+      const t = document.createElement('template');
+      t.innerHTML = html;
+      swapBooks = bookOf(t.content) !== oldBook;
+      backIn = !swapBooks && !forward && oldOne && (!!t.content.querySelector('.rb-page') || (!!t.content.querySelector('.book.journal') && !wide()));
+      if (swapBooks) { // the rest of this book (spine, cover, the other page) goes with it, under the folded page
+        const br = bookEl.getBoundingClientRect();
+        old = strip(bookEl);
+        old.querySelectorAll('.page, .rb-page').forEach((p) => (p.style.clipPath = n > 1 ? `inset(0 0 ${pr.height - base}px 0)` : ''));
+        old.style.cssText = `position:fixed;margin:0;left:${br.left}px;top:${br.top}px;width:${br.width}px;height:${br.height}px;z-index:10`;
+        box.prepend(old);
+      }
+    },
+    after() {
+      const np = main.querySelector('.rb-page, .book .page');
+      const q = np?.getBoundingClientRect() ?? pr;
+      let at = 120; // a breath before the turn starts
+      const dy = swapBooks ? 0 : q.top - pr.top;
+      if (Math.abs(dy) > 6) { // the folded page settles where the new page lies
+        box.animate([{ transform: 'none' }, { transform: `translateY(${dy}px)` }], { duration: T.glide, delay: at, easing: EASE, fill: 'both' });
+        at += T.glide;
+      }
+      let runs, reveal;
+      if (swapBooks) { // put this book aside; the other one slides in
+        const away = forward ? -1 : 1;
+        setTimeout(sfx.card, at);
+        runs = [box.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${away * 70}vw, 6vh) rotate(${away * 7}deg)`, opacity: 0 }], { duration: T.out, delay: at, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'both' }).finished];
+        const nb = main.querySelector('.recipe-book, .book');
+        play(nb, [{ opacity: 0, transform: `translate(${-away * 60}px, 10px) rotate(${-away * 1.5}deg)` }, { opacity: 1, transform: 'none' }], { duration: T.in, delay: at + T.out * 0.5, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' });
+        reveal = at + T.out * 0.5 + T.in;
+      } else if (backIn) { // the page before swings back over from the left; the old page stays put under it
+        const l = el('leaf hinge-left', `left:${q.left}px;top:${q.top - dy}px;width:${q.width}px;height:${Math.min(q.height, base)}px;z-index:25;opacity:0`);
+        const ns = main.firstElementChild.getBoundingClientRect();
+        const f = el('face front'), bk = el('face back paper');
+        f.innerHTML = bk.innerHTML = '<span class="shade"></span>';
+        const now = strip(main.firstElementChild);
+        now.style.cssText = `position:absolute;margin:0;left:${ns.left - q.left}px;top:${ns.top - q.top}px;width:${ns.width}px;height:${ns.height}px`;
+        f.prepend(now);
+        l.append(f, bk);
+        box.append(l);
+        setTimeout(() => { l.style.opacity = ''; sfx.page(); }, at); // lying face down to the left until it turns
+        l.querySelectorAll('.shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: T.turn, delay: at, fill: 'both' }));
+        runs = [l.animate([{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }], { duration: T.turn, delay: at, easing: EASE, fill: 'both' }).finished];
+        reveal = at + T.turn;
+      } else { // turn the page over; a spread turns only the half by the gutter
+        if (half) {
+          const mid = (pr.left + pr.right) / 2;
+          const nl = forward ? mid : pr.left;
+          box.querySelectorAll('.copy').forEach((c) => (c.style.left = `${parseFloat(c.style.left) + r.left - nl}px`));
+          leaf.style.left = `${nl}px`;
+          leaf.style.width = `${pr.width / 2}px`;
+          r.left = nl; r.right = nl + pr.width / 2;
+        }
+        leaf.classList.add(forward ? 'hinge-left' : 'hinge-right');
+        box.style.perspectiveOrigin = `${forward ? r.left : r.right}px 50%`;
+        const riffle = heavy ? [1, 2, 3, 4, 5].map((i) => {
+          const l = el(`leaf ${forward ? 'hinge-left' : 'hinge-right'}`, `left:${leaf.style.left};top:${r.top}px;width:${leaf.style.width};height:${cut[1] - r.top}px;z-index:${20 - i}`);
+          l.append(...faces(null, r.top));
+          box.append(l);
+          return l;
+        }) : [];
+        const end = `rotateY(${forward ? -180 : 180}deg)`;
+        setTimeout(heavy ? sfx.riffle : sfx.page, at);
+        runs = [leaf, ...riffle].map((l, i) => {
+          const duration = heavy ? (i ? T.riffle : T.heavy) : T.turn;
+          const delay = at + (i ? 300 + i * 140 : 0);
+          l.querySelectorAll(':scope > .face > .shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration, delay, fill: 'both' }));
+          return l.animate([{ transform: 'rotateY(0deg)' }, { transform: end, opacity: 1, offset: 0.88 }, { transform: end, opacity: 0 }], { duration, delay, easing: EASE, fill: 'both' }).finished;
+        });
+        reveal = at + T.turn * 0.5;
+      }
+      Promise.all(runs).catch(() => {}).finally(drop);
+      return reveal;
+    },
   };
 }
 
@@ -251,8 +289,9 @@ function fitPages() {
 
 // Page flags stuck to the book's edge: whatever is attached to the book does something, whatever lies around it is
 // decoration. See-through flags go somewhere (back, home, the other section, the other tables); the wooden clips
-// further down do something with this page (print, search, the manual). Everything is stuck to the page's outer
-// edge (the spine is on the left), reading across: on the postcards the "Names" note on top and the name tabs below.
+// further down do something with this page (print, search, the manual), and the red ribbon closes the diary.
+// They read across, stuck on the page's edge: the kitchen books' right edge; on the postcards the left edge, as
+// the right one belongs to the names (the "Names" note on top, the name tabs below).
 const TABLE_NAMES = { main: 'main dishes', appetizer: 'appetizers', dessert: 'desserts', drinks: 'drinks' };
 function backOf(r) {
   if (r.to === 'postcards') {
@@ -289,11 +328,13 @@ function navNotes(r) {
       : clip(TABLE_NAMES[cat] ? `#/recipes/${cat}/find` : '#/recipes/all/find', 'search', 'search', TABLE_NAMES[cat] ? `Search the ${TABLE_NAMES[cat]}` : 'Search all recipes'),
     r.to === 'postcards' ? clip('#/postcards/manual', 'manual', 'manual', 'How the postcards work') : clip('#/recipes/manual', 'manual', 'manual', 'How the recipes work'),
   ];
-  const names = r.to === 'postcards' ? `<a class="names-note" href="#/postcards/people" aria-label="Everyone you write to"${r.arg === 'people' ? ' aria-current="page"' : ''}>Names</a>` : '';
-  book.insertAdjacentHTML('beforeend', `<nav class="flags" aria-label="Page flags">${names}${flags.filter(Boolean).join('')}${
-    clips.length ? `<span class="clips">${clips.filter(Boolean).join('')}</span>` : ''}</nav>`);
+  const side = r.to === 'postcards' ? 'left' : 'right';
+  book.insertAdjacentHTML('beforeend', `<nav class="flags ${side}" aria-label="Page flags">${flags.filter(Boolean).join('')}${
+    clips.length ? `<span class="clips">${clips.filter(Boolean).join('')}</span>` : ''}<button class="flag close" type="button" aria-label="Close the diary">close</button></nav>`);
+  if (r.to !== 'postcards') return;
+  book.insertAdjacentHTML('beforeend', `<nav class="flags right names" aria-label="Names"><a class="names-note" href="#/postcards/people" aria-label="Everyone you write to"${r.arg === 'people' ? ' aria-current="page"' : ''}>Names</a></nav>`);
   const tabs = book.querySelector('.index-tabs');
-  if (tabs) book.querySelector('.flags').append(tabs);
+  if (tabs) book.querySelector('.flags.names').append(tabs);
 }
 
 async function start() {
@@ -429,16 +470,24 @@ async function openCover() {
   book.classList.remove('shut');
 }
 
+// The red ribbon on any other page: turn back to the first page first, and close it there.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.flag.close')) return;
+  closing = true;
+  location.hash = '#/';
+});
+
 async function closeDiary() {
+  closing = false;
   const cover = document.createElement('div');
   cover.className = 'cover';
   cover.innerHTML = coverArt();
   const book = $('.book.spread');
   play(book, [{ transform: 'none' }, { transform: 'none', offset: 0.35 }, { transform: 'translateX(25%)' }], { duration: 1500, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' });
-  const closing = turnLeaf($('.page.right'), { from: -180, to: 0, front: cover, back: $('.page.left'), keep: true, duration: 1200 });
+  const shutting = turnLeaf($('.page.right'), { from: -180, to: 0, front: cover, back: $('.page.left'), keep: true, duration: 1200 });
   $('.page.left').style.visibility = 'hidden';
   book.classList.add('shut');
-  await closing;
+  await shutting;
   sfx.thud();
   await wait(300);
   await db.auth.signOut();
@@ -691,8 +740,8 @@ function leanIn(read, from) {
   const origin = `${m.left + m.width / 2}px ${m.top + m.height * 0.3}px`;
   const book = main.querySelector('.book.spread');
   book.style.transformOrigin = origin;
-  if (from) play(book, [{ transform: 'none', filter: 'none' }, { transform: 'scale(1.35)', filter: 'blur(2px)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
-  else play(book, [{ transform: 'scale(1.35)', filter: 'blur(2px)' }], { duration: 1, fill: 'forwards' });
+  if (from) play(book, [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.35)', opacity: .55 }], { duration: 900, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+  else play(book, [{ transform: 'scale(1.35)', opacity: .55 }], { duration: 1, fill: 'forwards' });
   read.style.transformOrigin = origin;
   sfx.clink(1.6);
   play(read, [{ opacity: 0, transform: 'scale(.18)' }, { opacity: 1, transform: 'none' }], { duration: from ? 900 : 400, easing: 'cubic-bezier(.5,0,.2,1)' });
@@ -706,7 +755,7 @@ function lookUp(read) {
   const m = mark.getBoundingClientRect();
   const origin = `${m.left + m.width / 2}px ${m.top + m.height * 0.3}px`;
   read.style.transformOrigin = book.style.transformOrigin = origin;
-  play(book, [{ transform: 'scale(1.35)', filter: 'blur(2px)' }, { transform: 'none', filter: 'none' }], { duration: 850, easing: 'cubic-bezier(.5,0,.2,1)' });
+  play(book, [{ transform: 'scale(1.35)', opacity: .55 }, { transform: 'none', opacity: 1 }], { duration: 850, easing: 'cubic-bezier(.5,0,.2,1)' });
   play(read, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.18)' }], { duration: 750, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).then(() => read.remove());
 }
 
