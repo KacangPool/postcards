@@ -175,8 +175,8 @@ function liftPage(from, next) {
     }
   }
   const folded = new Promise((done) => setTimeout(done, t + T.rest));
-  let swapBooks = false, backIn = false, old = null;
-  const drop = () => { box.remove(); page.style.clipPath = ''; turning = false; };
+  let swapBooks = false, backIn = false, notepad = false, old = null;
+  const drop = () => { box.remove(); page.style.clipPath = ''; main.style.opacity = ''; turning = false; };
 
   return {
     folded, drop,
@@ -184,20 +184,30 @@ function liftPage(from, next) {
       const t = document.createElement('template');
       t.innerHTML = html;
       swapBooks = bookOf(t.content) !== oldBook;
-      backIn = !swapBooks && !forward && oldOne && (!!t.content.querySelector('.rb-page') || (!!t.content.querySelector('.book.journal') && !wide()));
-      if (swapBooks) { // the rest of this book (spine, cover, the other page) goes with it, under the folded page
-        const br = bookEl.getBoundingClientRect();
-        old = strip(bookEl);
-        old.querySelectorAll('.page, .rb-page').forEach((p) => (p.style.clipPath = n > 1 ? `inset(0 0 ${pr.height - base}px 0)` : ''));
-        old.style.cssText = `position:fixed;margin:0;left:${br.left}px;top:${br.top}px;width:${br.width}px;height:${br.height}px;z-index:10`;
-        box.prepend(old);
-      }
+      notepad = !swapBooks && oldBook.startsWith('rb:'); // a recipe notepad: its pages flip up over the spiral
+      backIn = !swapBooks && !notepad && !forward && oldOne && !!t.content.querySelector('.book.journal') && !wide();
+      // the rest of this book (cover, the other page), as it was: it goes away with the page, or stays until the
+      // page has turned when the next page has another shape
+      const br = bookEl.getBoundingClientRect();
+      old = strip(bookEl);
+      old.querySelectorAll('.page, .rb-page').forEach((p) => (p.style.clipPath = n > 1 ? `inset(0 0 ${pr.height - base}px 0)` : ''));
+      old.style.cssText = `position:fixed;margin:0;left:${br.left}px;top:${br.top}px;width:${br.width}px;height:${br.height}px;z-index:10`;
+      if (swapBooks) box.prepend(old);
     },
     after() {
       const np = main.querySelector('.rb-page, .book .page');
       const q = np?.getBoundingClientRect() ?? pr;
       let at = 120; // a breath before the turn starts
-      const dy = swapBooks ? 0 : q.top - pr.top;
+      // a page of another shape (the two-page kitchen to the one-page journal): the old book stays as it was, with
+      // blank paper under the turning page, and the new page only shows once the turn is over
+      const hold = !swapBooks && !backIn && !notepad && (Math.abs(q.left - pr.left) > 8 || Math.abs(q.width - pr.width) > 8);
+      if (hold) {
+        const sheet = el('paper', `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${cut[1] - r.top}px;z-index:15;border-radius:3px`);
+        if (half) { const mid = (pr.left + pr.right) / 2; sheet.style.left = `${forward ? mid : pr.left}px`; sheet.style.width = `${pr.width / 2}px`; }
+        box.prepend(old, sheet);
+        main.style.opacity = '0';
+      }
+      const dy = swapBooks || hold ? 0 : q.top - pr.top;
       if (Math.abs(dy) > 6) { // the folded page settles where the new page lies
         box.animate([{ transform: 'none' }, { transform: `translateY(${dy}px)` }], { duration: T.glide, delay: at, easing: EASE, fill: 'both' });
         at += T.glide;
@@ -210,8 +220,8 @@ function liftPage(from, next) {
         const nb = main.querySelector('.recipe-book, .book');
         play(nb, [{ opacity: 0, transform: `translate(${-away * 60}px, 10px) rotate(${-away * 1.5}deg)` }, { opacity: 1, transform: 'none' }], { duration: T.in, delay: at + T.out * 0.5, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' });
         reveal = at + T.out * 0.5 + T.in;
-      } else if (backIn) { // the page before swings back over from the left; the old page stays put under it
-        const l = el('leaf hinge-left', `left:${q.left}px;top:${q.top - dy}px;width:${q.width}px;height:${Math.min(q.height, base)}px;z-index:25;opacity:0`);
+      } else if (backIn || (notepad && !forward)) { // the page before comes back over the old one: from the left, or down over a notepad's spiral
+        const l = el(`leaf ${notepad ? 'hinge-top' : 'hinge-left'}`, `left:${q.left}px;top:${q.top - dy}px;width:${q.width}px;height:${Math.min(q.height, base)}px;z-index:25;opacity:0`);
         const ns = main.firstElementChild.getBoundingClientRect();
         const f = el('face front'), bk = el('face back paper');
         f.innerHTML = bk.innerHTML = '<span class="shade"></span>';
@@ -220,9 +230,11 @@ function liftPage(from, next) {
         f.prepend(now);
         l.append(f, bk);
         box.append(l);
-        setTimeout(() => { l.style.opacity = ''; sfx.page(); }, at); // lying face down to the left until it turns
+        setTimeout(() => { l.style.opacity = ''; sfx.page(); }, at); // lying face down out of sight until it turns
+        if (notepad) box.style.perspectiveOrigin = `50% ${q.top - dy}px`;
         l.querySelectorAll('.shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: T.turn, delay: at, fill: 'both' }));
-        runs = [l.animate([{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }], { duration: T.turn, delay: at, easing: EASE, fill: 'both' }).finished];
+        const from = notepad ? 'rotateX(180deg)' : 'rotateY(-180deg)', to = notepad ? 'rotateX(0deg)' : 'rotateY(0deg)';
+        runs = [l.animate([{ transform: from }, { transform: to }], { duration: T.turn, delay: at, easing: EASE, fill: 'both' }).finished];
         reveal = at + T.turn;
       } else { // turn the page over; a spread turns only the half by the gutter
         if (half) {
@@ -233,25 +245,33 @@ function liftPage(from, next) {
           leaf.style.width = `${pr.width / 2}px`;
           r.left = nl; r.right = nl + pr.width / 2;
         }
-        leaf.classList.add(forward ? 'hinge-left' : 'hinge-right');
-        box.style.perspectiveOrigin = `${forward ? r.left : r.right}px 50%`;
+        leaf.classList.add(notepad ? 'hinge-top' : forward ? 'hinge-left' : 'hinge-right');
+        box.style.perspectiveOrigin = notepad ? `50% ${r.top}px` : `${forward ? r.left : r.right}px 50%`;
         const riffle = heavy ? [1, 2, 3, 4, 5].map((i) => {
           const l = el(`leaf ${forward ? 'hinge-left' : 'hinge-right'}`, `left:${leaf.style.left};top:${r.top}px;width:${leaf.style.width};height:${cut[1] - r.top}px;z-index:${20 - i}`);
           l.append(...faces(null, r.top));
           box.append(l);
           return l;
         }) : [];
-        const end = `rotateY(${forward ? -180 : 180}deg)`;
+        const end = notepad ? 'rotateX(180deg)' : `rotateY(${forward ? -180 : 180}deg)`;
         setTimeout(heavy ? sfx.riffle : sfx.page, at);
         runs = [leaf, ...riffle].map((l, i) => {
           const duration = heavy ? (i ? T.riffle : T.heavy) : T.turn;
           const delay = at + (i ? 300 + i * 140 : 0);
           l.querySelectorAll(':scope > .face > .shade').forEach((sh) => sh.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration, delay, fill: 'both' }));
-          return l.animate([{ transform: 'rotateY(0deg)' }, { transform: end, opacity: 1, offset: 0.88 }, { transform: end, opacity: 0 }], { duration, delay, easing: EASE, fill: 'both' }).finished;
+          return l.animate([{ transform: notepad ? 'rotateX(0deg)' : 'rotateY(0deg)' }, { transform: end, opacity: 1, offset: 0.88 }, { transform: end, opacity: 0 }], { duration, delay, easing: EASE, fill: 'both' }).finished;
         });
-        reveal = at + T.turn * 0.5;
+        reveal = hold ? at + (heavy ? 300 + 5 * 140 + T.riffle : T.turn) : at + T.turn * 0.5;
       }
-      Promise.all(runs).catch(() => {}).finally(drop);
+      if (hold) { // the turn is over: the old book gives way to the new page
+        setTimeout(() => {
+          main.style.opacity = '';
+          play(main, [{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
+          box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
+        }, reveal);
+        reveal += 200;
+      }
+      Promise.all(runs).catch(() => {}).finally(() => (hold ? setTimeout(drop, 420) : drop()));
       return reveal;
     },
   };
@@ -328,13 +348,16 @@ function navNotes(r) {
       : clip(TABLE_NAMES[cat] ? `#/recipes/${cat}/find` : '#/recipes/all/find', 'search', 'search', TABLE_NAMES[cat] ? `Search the ${TABLE_NAMES[cat]}` : 'Search all recipes'),
     r.to === 'postcards' ? clip('#/postcards/manual', 'manual', 'manual', 'How the postcards work') : clip('#/recipes/manual', 'manual', 'manual', 'How the recipes work'),
   ];
-  const side = r.to === 'postcards' ? 'left' : 'right';
-  book.insertAdjacentHTML('beforeend', `<nav class="flags ${side}" aria-label="Page flags">${flags.filter(Boolean).join('')}${
+  // on a phone everything goes down one edge (the right), with the postcards' names at the top and bottom of it
+  const one = r.to !== 'postcards' || !wide();
+  const names = r.to === 'postcards' ? `<a class="names-note" href="#/postcards/people" aria-label="Everyone you write to"${r.arg === 'people' ? ' aria-current="page"' : ''}>Names</a>` : '';
+  book.classList.toggle('one-side', one);
+  book.insertAdjacentHTML('beforeend', `<nav class="flags ${one ? 'right' : 'left'}" aria-label="Page flags">${one ? names : ''}${flags.filter(Boolean).join('')}${
     clips.length ? `<span class="clips">${clips.filter(Boolean).join('')}</span>` : ''}<button class="flag close" type="button" aria-label="Close the diary">close</button></nav>`);
   if (r.to !== 'postcards') return;
-  book.insertAdjacentHTML('beforeend', `<nav class="flags right names" aria-label="Names"><a class="names-note" href="#/postcards/people" aria-label="Everyone you write to"${r.arg === 'people' ? ' aria-current="page"' : ''}>Names</a></nav>`);
+  if (!one) book.insertAdjacentHTML('beforeend', `<nav class="flags right names" aria-label="Names">${names}</nav>`);
   const tabs = book.querySelector('.index-tabs');
-  if (tabs) book.querySelector('.flags.names').append(tabs);
+  if (tabs) book.querySelector(one ? '.flags' : '.flags.names').append(tabs);
 }
 
 async function start() {
